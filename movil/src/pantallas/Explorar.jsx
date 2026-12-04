@@ -11,6 +11,7 @@ const RECIENTES = 'mando.recientes';
 const leerRecientes = () => { try { return JSON.parse(localStorage.getItem(RECIENTES)) || []; } catch { return []; } };
 
 const YT = [
+  { kind: 'yt.home', label: 'Inicio', Icon: Home },
   { kind: 'yt.subs', label: 'Suscripciones', Icon: Rss },
   { kind: 'yt.later', label: 'Ver más tarde', Icon: Clock3 },
   { kind: 'yt.history', label: 'Historial', Icon: History },
@@ -97,7 +98,7 @@ export default function Explorar({ irA, nav }) {
             </div>
             <h3>Abrir en la TV</h3>
             <div className="rejilla">
-              <Tarjeta s={{ label: 'Inicio de YouTube', Icon: Home }} sitio="youtube" onClick={() => abrirAhora({ url: 'https://www.youtube.com/' })} />
+              <Tarjeta s={{ label: 'YouTube en la TV', Icon: Tv }} sitio="youtube" onClick={() => abrirAhora({ url: 'https://www.youtube.com/' })} />
             </div>
           </div>
         )} />

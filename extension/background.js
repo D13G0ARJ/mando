@@ -278,7 +278,7 @@ async function library(kind, arg) {
   if (YT_FEEDS[kind]) {
     const r = ytParse(await ytFetch(YT_FEEDS[kind].url));
     if (r.loggedOut) return { items: [], error: 'login' };
-    return { items: r.items, title: YT_FEEDS[kind].title };
+    return { items: r.items.filter((x) => x.title), title: YT_FEEDS[kind].title };
   }
   if (kind === 'yt.playlist') {
     const r = ytParse(await ytFetch('https://www.youtube.com/playlist?list=' + encodeURIComponent(arg)));

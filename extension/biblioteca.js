@@ -90,6 +90,7 @@ function ytParse(html, opts = {}) {
 }
 
 const YT_FEEDS = {
+  'yt.home': { url: 'https://www.youtube.com/', title: 'Inicio' },
   'yt.subs': { url: 'https://www.youtube.com/feed/subscriptions', title: 'Suscripciones' },
   'yt.later': { url: 'https://www.youtube.com/playlist?list=WL', title: 'Ver más tarde' },
   'yt.history': { url: 'https://www.youtube.com/feed/history', title: 'Historial' },
