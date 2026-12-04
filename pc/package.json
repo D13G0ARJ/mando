@@ -1,6 +1,6 @@
 {
   "name": "mando-pc",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Mando: controla YouTube y Crunchyroll del PC desde el teléfono.",
   "main": "main.js",
   "private": true,
@@ -38,10 +38,7 @@
       "assets/icon.png",
       "assets/tray*.png",
       "node_modules/**/*",
-      "!node_modules/koffi/build/koffi/!(win32_x64)/**",
-      "!node_modules/koffi/doc/**",
-      "!node_modules/koffi/src/**",
-      "!node_modules/koffi/vendor/**"
+      "!node_modules/koffi/doc/**"
     ],
     "extraResources": [
       {
@@ -74,7 +71,8 @@
       "deleteAppDataOnUninstall": false
     },
     "asarUnpack": [
-      "node_modules/koffi/build/koffi/win32_x64/*.node"
+      "node_modules/@koromix/koffi-*/**/*.node",
+      "node_modules/koffi/**/*.node"
     ]
   }
 }

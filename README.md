@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/D13G0ARJ/mando?color=FF7A45&label=release)](https://github.com/D13G0ARJ/mando/releases/latest)
 ![Windows](https://img.shields.io/badge/PC-Windows%2010%20%2F%2011-0b0c10?logo=windows)
 ![Android](https://img.shields.io/badge/phone-Android%207%2B-0b0c10?logo=android)
-![Browser](https://img.shields.io/badge/browser-Brave%20%C2%B7%20Chrome%20%C2%B7%20Edge-0b0c10?logo=brave)
+![Browser](https://img.shields.io/badge/browser-Brave%20%C2%B7%20Chrome%20%C2%B7%20Edge%20%C2%B7%20Opera-0b0c10?logo=brave)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0b0c10)](LICENSE)
 
 </div>
@@ -58,7 +58,7 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 | | File | What it is |
 |---|---|---|
 | 🖥️ | [**Mando-Setup.exe**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Setup.exe) | PC app for Windows 10/11 (installer) |
-| 🧩 | [**Mando-Extension.zip**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Extension.zip) | Browser extension for Brave, Chrome or Edge |
+| 🧩 | [**Mando-Extension.zip**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Extension.zip) | Browser extension for Brave, Chrome, Edge or Opera |
 | 📱 | [**Mando.apk**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando.apk) | Android app (Android 7 or newer) |
 
 All versions and their changes are listed on the [Releases page](https://github.com/D13G0ARJ/mando/releases).
@@ -80,7 +80,8 @@ You need the extension in the browser where you watch videos.
    - Brave: `brave://extensions`
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
-3. Turn on **Developer mode** (top right).
+   - Opera / Opera GX: `opera://extensions`
+3. Turn on **Developer mode** (top right). Firefox and Safari aren't supported: Mando needs a Chromium-based browser.
 4. Click **Load unpacked** and select the folder that contains `manifest.json`.
 5. Mando appears in the list. The *Extensión del navegador* card in the Mando window on the PC should now say **Conectada** (*connected*).
 

@@ -9,7 +9,7 @@
 [![Versión](https://img.shields.io/github/v/release/D13G0ARJ/mando?color=FF7A45&label=versi%C3%B3n)](https://github.com/D13G0ARJ/mando/releases/latest)
 ![Windows](https://img.shields.io/badge/PC-Windows%2010%20%2F%2011-0b0c10?logo=windows)
 ![Android](https://img.shields.io/badge/tel%C3%A9fono-Android%207%2B-0b0c10?logo=android)
-![Navegador](https://img.shields.io/badge/navegador-Brave%20%C2%B7%20Chrome%20%C2%B7%20Edge-0b0c10?logo=brave)
+![Navegador](https://img.shields.io/badge/navegador-Brave%20%C2%B7%20Chrome%20%C2%B7%20Edge%20%C2%B7%20Opera-0b0c10?logo=brave)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-0b0c10)](LICENSE)
 
 </div>
@@ -55,7 +55,7 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 | | Archivo | Qué es |
 |---|---|---|
 | 🖥️ | [**Mando-Setup.exe**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Setup.exe) | App del PC para Windows 10/11 (instalador) |
-| 🧩 | [**Mando-Extension.zip**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Extension.zip) | Extensión para Brave, Chrome o Edge |
+| 🧩 | [**Mando-Extension.zip**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando-Extension.zip) | Extensión para Brave, Chrome, Edge u Opera |
 | 📱 | [**Mando.apk**](https://github.com/D13G0ARJ/mando/releases/latest/download/Mando.apk) | App de Android (Android 7 o superior) |
 
 Todas las versiones y sus cambios están en la [página de Releases](https://github.com/D13G0ARJ/mando/releases).
@@ -77,7 +77,8 @@ La extensión va en el navegador donde ves los videos.
    - Brave: `brave://extensions`
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
-3. Activa el **Modo de desarrollador** (arriba a la derecha).
+   - Opera / Opera GX: `opera://extensions`
+3. Activa el **Modo de desarrollador** (arriba a la derecha). Firefox y Safari no son compatibles: Mando necesita un navegador basado en Chromium.
 4. Pulsa **Cargar descomprimida** (o *Cargar desempaquetada*) y elige la carpeta que contiene `manifest.json`.
 5. Mando aparece en la lista. En la ventana de Mando del PC, la tarjeta *Extensión del navegador* debe decir **Conectada**.
 
