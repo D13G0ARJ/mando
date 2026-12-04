@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('mando', {
   status: () => ipcRenderer.invoke('status'),
   extDir: () => ipcRenderer.invoke('extDir'),
+  reloadExt: () => ipcRenderer.invoke('reloadExt'),
+  checkUpdates: () => ipcRenderer.invoke('checkUpdates'),
+  openRelease: (u) => ipcRenderer.invoke('openRelease', u),
   openExtDir: () => ipcRenderer.invoke('openExtDir'),
   copy: (t) => ipcRenderer.invoke('copy', t),
   revoke: (id) => ipcRenderer.invoke('revoke', id),

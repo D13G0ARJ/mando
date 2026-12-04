@@ -25,8 +25,11 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 | | |
 |---|---|
 | **Reproduciendo** | Título, portada, progreso y adelantar o retroceder lo que suene en el navegador. Play/pausa, ±10 s, anterior/siguiente, pantalla completa, subtítulos, velocidad, +85 s. Doble toque en la portada para saltar 10 s; deslízala para adelantar. |
+| **Calidad** | Elige la calidad del video desde el teléfono. En YouTube (1080p, 720p…), la elegida se recuerda y se aplica sola a los videos siguientes. En Crunchyroll: *Más alta disponible*, *Moderada* o *Ahorro de datos*. |
 | **Cola** | Añade videos desde la búsqueda, tu biblioteca o el menú Compartir de Android (*Compartir → Ver en la TV* en la app de YouTube). Reproducir ahora, a continuación o al final. Arrastra para reordenar. Cuando termina un video, empieza el siguiente solo. |
-| **Explorar** | Búsqueda en YouTube con sugerencias, búsquedas recientes y voz. Tus **Suscripciones, Ver más tarde, Historial, Me gusta y Listas**, más videos relacionados. En **Crunchyroll**: *Seguir viendo* (con progreso), *Mi lista* y episodios por temporada. |
+| **Explorar** | Búsqueda en YouTube con sugerencias, búsquedas recientes y voz. Tus **Suscripciones, Ver más tarde, Historial, Me gusta y Listas**, más videos relacionados. |
+| **Anime** | Un modo Crunchyroll propio: **busca anime**, *Seguir viendo* (con progreso), *Mi lista*, **la temporada actual, Populares y Recién añadidos** con pósters. Toca una serie para ver sus temporadas y episodios; mientras ves un anime, **Episodios de la serie** te deja saltar a cualquier capítulo. |
+| **Actualizaciones** | El PC y el teléfono avisan cuando sale una versión nueva y explican qué hacer. La extensión se recarga con un botón desde el teléfono. |
 | **Saltos** | Pulsa *Saltar intro* por ti en Crunchyroll, Netflix y Disney+. Salta patrocinios en YouTube con [SponsorBlock](https://sponsor.ajay.app). |
 | **Volumen** | Volumen y silencio del PC. Los **botones de volumen del teléfono controlan el PC, incluso con el teléfono bloqueado**. Cambia la salida de sonido (TV, altavoces, audífonos) desde el teléfono. |
 | **Pantalla de bloqueo** | Notificación multimedia con portada, play/pausa, ±10 s y siguiente, sin abrir la app. |
@@ -72,7 +75,7 @@ Todas las versiones y sus cambios están en la [página de Releases](https://git
 
 La extensión va en el navegador donde ves los videos.
 
-1. Descarga **Mando-Extension.zip** y descomprímelo en una carpeta que vayas a conservar, por ejemplo `Documentos\Mando-Extension`. No borres esa carpeta después. El instalador del PC también trae una copia: el botón **Abrir carpeta de la extensión** de la ventana de Mando te lleva a ella.
+1. En la ventana de Mando del PC pulsa **Abrir carpeta de la extensión**: es la copia que trae el instalador. **Te recomendamos usar esa carpeta**, porque se actualiza sola cada vez que instalas una versión nueva de Mando. (Si prefieres, también puedes descargar **Mando-Extension.zip** y descomprimirlo en una carpeta que vayas a conservar).
 2. Abre la página de extensiones:
    - Brave: `brave://extensions`
    - Chrome: `chrome://extensions`
@@ -98,7 +101,13 @@ Listo. Reproduce algo en el navegador y aparecerá en el teléfono.
 
 ### Actualizar
 
-Instala el nuevo `Mando-Setup.exe` y el nuevo `Mando.apk` encima de los anteriores. El emparejamiento se conserva. Para la extensión, descomprime la versión nueva en la misma carpeta y pulsa el icono de recargar (⟳) en su tarjeta.
+Cuando hay una versión nueva, **Mando te avisa**: una franja naranja en el teléfono y una tarjeta en la ventana del PC, con los pasos y los botones de descarga.
+
+1. **PC:** instala el nuevo `Mando-Setup.exe` encima del anterior. Desde el teléfono puedes tocar *Descargar en el PC* para que el PC abra la descarga.
+2. **Teléfono:** toca *Descargar Mando.apk* en el aviso, abre el archivo y pulsa **Actualizar**.
+3. **Extensión:** toca *Recargar extensión* en el aviso. Si la cargaste desde la carpeta de Mando, con eso queda al día. Si la cargaste desde el .zip, descomprime el nuevo encima y pulsa ⟳ en `brave://extensions`.
+
+El emparejamiento y la cola se conservan.
 
 ### Opcional: encender el PC desde el teléfono
 

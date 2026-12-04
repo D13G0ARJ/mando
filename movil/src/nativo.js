@@ -67,6 +67,12 @@ export async function dictar() {
   try { return (await Mando.voice({ prompt: '¿Qué quieres ver?' })).text || null; } catch { return null; }
 }
 
+// ---------- Enlaces externos (descargas de versiones nuevas) ----------
+export async function abrirEnlace(url) {
+  if (!nativo) { window.open(url, '_blank'); return; }
+  try { await Mando.openUrl({ url }); } catch {}
+}
+
 // ---------- Wake-on-LAN ----------
 export async function encenderPc(wake) {
   if (!nativo || !wake || !wake.length) return false;

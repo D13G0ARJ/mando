@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Search, X, Clock, ArrowUpLeft, Mic, ArrowLeft, Rss, Clock3, History, ThumbsUp, ListVideo,
-  Sparkles, Bookmark, Clapperboard, PlayCircle, ListPlus, Home, RefreshCw,
+  Sparkles, Bookmark, Clapperboard, PlayCircle, ListPlus, Home, RefreshCw, ChevronRight,
 } from 'lucide-react';
 import { request, send, useMando, enCola, toast } from '../conexion';
 import { toque, dictar, nativo } from '../nativo';
@@ -17,10 +17,6 @@ const YT = [
   { kind: 'yt.liked', label: 'Me gusta', Icon: ThumbsUp },
   { kind: 'yt.playlists', label: 'Tus listas', Icon: ListVideo },
 ];
-const CR = [
-  { kind: 'cr.continue', label: 'Seguir viendo', Icon: PlayCircle },
-  { kind: 'cr.watchlist', label: 'Mi lista', Icon: Bookmark },
-];
 const ERRORES = {
   noext: 'Falta la extensión de Mando en el navegador del PC.',
   login: 'Inicia sesión en ese sitio en Brave y vuelve a intentarlo.',
@@ -30,9 +26,11 @@ const ERRORES = {
   offline: 'Sin conexión con el PC.',
 };
 
-export default function Explorar({ irA }) {
+export default function Explorar({ irA, nav }) {
   const { np } = useMando();
-  const [vista, setVista] = useState(null); // { kind, arg, title }
+  const [sitio, setSitioRaw] = useState(() => nav?.sitio || localStorage.getItem('mando.explorar') || (np?.site === 'crunchyroll' ? 'crunchyroll' : 'youtube'));
+  const setSitio = (s) => { toque(); setSitioRaw(s); localStorage.setItem('mando.explorar', s); };
+  const [vista, setVista] = useState(nav?.vista || null); // { kind, arg, title }
   const [hoja, setHoja] = useState(null);
 
   const abrirAhora = (v) => { toque(true); send({ t: 'open', url: v.url }); irA('control'); };
@@ -42,6 +40,12 @@ export default function Explorar({ irA }) {
       {vista ? (
         <Lista vista={vista} setVista={setVista} abrirAhora={abrirAhora} setHoja={setHoja} />
       ) : (
+        <>
+        <div className="segmento sitios">
+          <button className={sitio === 'youtube' ? 'on youtube' : ''} onClick={() => setSitio('youtube')}>YouTube</button>
+          <button className={sitio === 'crunchyroll' ? 'on crunchyroll' : ''} onClick={() => setSitio('crunchyroll')}>Crunchyroll</button>
+        </div>
+        {sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
         <Buscador abrirAhora={abrirAhora} setHoja={setHoja} inicio={(
           <div className="biblioteca">
             <h3>YouTube</h3>
@@ -49,21 +53,123 @@ export default function Explorar({ irA }) {
               {YT.map((s) => <Tarjeta key={s.kind} s={s} sitio="youtube" onClick={() => setVista(s)} />)}
               {np?.site === 'youtube' && <Tarjeta s={{ label: 'Relacionados', Icon: Sparkles }} sitio="youtube" onClick={() => setVista({ kind: 'yt.related', label: 'Relacionados' })} />}
             </div>
-            <h3>Crunchyroll</h3>
-            <div className="rejilla">
-              {CR.map((s) => <Tarjeta key={s.kind} s={s} sitio="crunchyroll" onClick={() => setVista(s)} />)}
-              {np?.site === 'crunchyroll' && <Tarjeta s={{ label: 'Episodios de la serie', Icon: Clapperboard }} sitio="crunchyroll" onClick={() => setVista({ kind: 'cr.episodes', label: 'Episodios' })} />}
-            </div>
             <h3>Abrir en la TV</h3>
             <div className="rejilla">
               <Tarjeta s={{ label: 'Inicio de YouTube', Icon: Home }} sitio="youtube" onClick={() => abrirAhora({ url: 'https://www.youtube.com/' })} />
-              <Tarjeta s={{ label: 'Inicio de Crunchyroll', Icon: Home }} sitio="crunchyroll" onClick={() => abrirAhora({ url: 'https://www.crunchyroll.com/' })} />
             </div>
           </div>
         )} />
+        )}
+        </>
       )}
       <HojaCola item={hoja} cerrar={() => setHoja(null)} alReproducir={() => irA('control')} />
     </div>
+  );
+}
+
+// ---------- Crunchyroll: buscar anime, seguir viendo, mi lista y catálogo ----------
+function Anime({ setVista, abrirAhora }) {
+  const { np } = useMando();
+  const [q, setQ] = useState('');
+  const input = useRef(null);
+  const tocar = (v) => {
+    if (v.kind === 'series') setVista({ kind: 'cr.episodes', arg: { seriesId: v.id }, label: v.title });
+    else abrirAhora(v);
+  };
+  const verTodo = (kind, arg) => (titulo) => setVista({ kind, arg, label: titulo });
+  function buscar(e) {
+    e.preventDefault();
+    const t = q.trim();
+    if (!t) return;
+    toque(); input.current?.blur();
+    setVista({ kind: 'cr.search', arg: t, label: t });
+  }
+  async function voz() {
+    toque();
+    const t = await dictar();
+    if (t) setVista({ kind: 'cr.search', arg: t, label: t });
+  }
+  return (
+    <div className="anime">
+      <form className="buscador" onSubmit={buscar}>
+        <Search size={19} />
+        <input ref={input} value={q} placeholder="Buscar anime" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} autoCorrect="off" spellCheck={false} />
+        {q ? <button type="button" onClick={() => setQ('')} aria-label="Borrar"><X size={18} /></button>
+          : nativo && <button type="button" className="mic" onClick={voz} aria-label="Buscar por voz"><Mic size={19} /></button>}
+      </form>
+
+      {np?.site === 'crunchyroll' && (
+        <button className="fila-atajo" onClick={() => { toque(); setVista({ kind: 'cr.episodes', label: 'Episodios' }); }}>
+          <Clapperboard size={20} />
+          <span className="grow"><b>Episodios de la serie</b><small>{np.subtitle || np.title}</small></span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+
+      <Carrusel kind="cr.continue" titulo="Seguir viendo" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.continue')} />
+      <Carrusel kind="cr.watchlist" titulo="Mi lista" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.watchlist')} />
+      <Carrusel kind="cr.browse" arg="temporada" titulo="Temporada actual" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'temporada')} />
+      <Carrusel kind="cr.browse" arg="populares" titulo="Populares" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'populares')} />
+      <Carrusel kind="cr.browse" arg="nuevos" titulo="Recién añadidos" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'nuevos')} />
+
+      <button className="fila-atajo" onClick={() => abrirAhora({ url: 'https://www.crunchyroll.com/' })}>
+        <Home size={20} />
+        <span className="grow"><b>Abrir Crunchyroll en la TV</b><small>La página de inicio, para elegir con el touchpad</small></span>
+        <ChevronRight size={18} />
+      </button>
+    </div>
+  );
+}
+
+// Fila deslizable de una lista de la biblioteca (se guarda 5 minutos para no recargar en cada visita).
+const cacheListas = new Map();
+export function Carrusel({ kind, arg, titulo, forma = 'ancho', alTocar, verTodo }) {
+  const { status } = useMando();
+  const clave = kind + '|' + JSON.stringify(arg ?? null);
+  const [datos, setDatos] = useState(() => cacheListas.get(clave)?.m || null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const c = cacheListas.get(clave);
+    if (c && Date.now() - c.t < 300000) return;
+    if (status !== 'online') return;
+    let vivo = true;
+    setError('');
+    request('lib', { kind, arg }, 'lib.result', 45000)
+      .then((m) => {
+        if (!vivo) return;
+        if (m.error && !(m.items || []).length) { setError(m.error); return; }
+        cacheListas.set(clave, { m, t: Date.now() });
+        setDatos(m);
+      })
+      .catch((e) => { if (vivo) setError(e.message || 'timeout'); });
+    return () => { vivo = false; };
+  }, [clave, status]);
+
+  if (error === 'kind') return null;               // extensión antigua: aún no conoce esta lista
+  if (datos && !(datos.items || []).length) return null;
+  const nombre = kind === 'cr.browse' && datos?.title ? datos.title : titulo;
+  return (
+    <section className="carrusel">
+      <div className="carrusel-cab">
+        <h3>{nombre}</h3>
+        {datos && verTodo && <button onClick={() => { toque(); verTodo(nombre); }}>Ver todo</button>}
+      </div>
+      {error ? <p className="carrusel-error">{ERRORES[error] || 'No se pudo cargar.'}</p> : (
+        <div className={'carrusel-fila ' + forma}>
+          {!datos ? [0, 1, 2, 3].map((i) => <div key={i} className="c-item esq"><div className="c-img" /><i /></div>)
+            : datos.items.slice(0, 20).map((v) => (
+              <button key={v.kind + v.id} className="c-item" onClick={() => { toque(); alTocar(v); }}>
+                <div className="c-img" style={{ backgroundImage: `url("${forma === 'poster' ? (v.poster || v.thumb) : v.thumb}")` }}>
+                  {v.progress > 0 && <span className="avance" style={{ transform: `scaleX(${v.progress})` }} />}
+                  {forma !== 'poster' && v.meta && <span className="c-meta">{v.meta}</span>}
+                </div>
+                <b>{forma === 'poster' ? v.title : (v.channel || v.title)}</b>
+                {forma !== 'poster' && v.channel && <small>{v.title}</small>}
+              </button>
+            ))}
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -186,6 +186,36 @@ async function crEpisodes(fetcher, seriesId, seasonId) {
   };
 }
 
+// Serie como tarjeta (póster vertical para las cuadrículas).
+function crSeries(p) {
+  const sm = p.series_metadata || {};
+  return {
+    kind: 'series', id: p.id, url: `${CR}/series/${p.id}/${p.slug_title || ''}`,
+    title: p.title || '', channel: '',
+    meta: [sm.season_count > 1 ? sm.season_count + ' temporadas' : '', sm.episode_count ? sm.episode_count + ' episodios' : ''].filter(Boolean).join(' · '),
+    thumb: crImg(p.images, 'poster_wide'), poster: crImg(p.images, 'poster_tall'), seriesId: p.id,
+  };
+}
+
+async function crSearch(fetcher, q) {
+  const j = await crApi(fetcher, '/content/v2/discover/search?q=' + encodeURIComponent(q) + '&n=30&type=series');
+  const grupo = (j.data || []).find((g) => g.type === 'series') || (j.data || [])[0] || {};
+  return { items: (grupo.items || []).filter((p) => p.type === 'series').map(crSeries), title: q };
+}
+
+// Catálogo: populares, recién añadidos o la temporada actual (simulcast).
+async function crBrowse(fetcher, modo) {
+  let q = 'n=36&type=series&sort_by=' + (modo === 'nuevos' ? 'newly_added' : 'popularity');
+  let title = modo === 'nuevos' ? 'Recién añadidos' : 'Populares';
+  if (modo === 'temporada') {
+    const tags = (await crApi(fetcher, '/content/v2/discover/seasonal_tags')).data || [];
+    const t = tags[0];
+    if (t) { q = 'n=36&type=series&sort_by=popularity&seasonal_tag=' + encodeURIComponent(t.id); title = t.localization?.title || 'Temporada actual'; }
+  }
+  const j = await crApi(fetcher, '/content/v2/discover/browse?' + q);
+  return { items: (j.data || []).filter((p) => p.type === 'series').map(crSeries), title };
+}
+
 async function crSeriesOfEpisode(fetcher, episodeId) {
   const j = await crApi(fetcher, `/content/v2/cms/objects/${episodeId}`);
   const o = (j.data || [])[0] || {};

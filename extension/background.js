@@ -28,6 +28,7 @@ function connect() {
     backoff = 1000;
     setBadge(true);
     lastSent = '';
+    send({ t: 'ext.hello', version: chrome.runtime.getManifest().version, browser: navigator.userAgent.includes('OPR/') ? 'Opera' : navigator.userAgent.includes('Edg/') ? 'Edge' : navigator.brave ? 'Brave' : 'Chrome' });
     pushState(true);
     clearInterval(pingTimer);
     // Mantiene vivo el service worker mientras haya conexión.
@@ -126,6 +127,7 @@ function buildNowPlaying() {
     hasNext: !!(p.hasNext || v.hasNext),
     hasPrev: !!(p.hasPrev || v.hasPrev),
     captions: p.captions ?? v.captions ?? null,
+    quality: qualityOf(e),
     seriesUrl: p.seriesUrl || null,
     at: Date.now(),
   };
@@ -172,12 +174,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   } else if (msg.type === 'ended') {
     sendEnded(tab.id, tab.url);
     return;
+  } else if (msg.type === 'crQuality') {
+    e.crQ = { list: msg.list, cur: msg.cur };
+    pushState(true);
+    return;
   } else if (msg.type === 'skipped') {
     send({ t: 'skipped', text: msg.text });
     return;
   }
   e.updated = Date.now();
   pushState(!!msg.important);
+  if (msg.type === 'video' && msg.video) qualityWatch(tab.id, e, sender.frameId, msg);
 });
 
 chrome.tabs.onRemoved.addListener((id) => { if (tabs.delete(id)) pushState(true); });
@@ -187,7 +194,7 @@ chrome.tabs.onUpdated.addListener((id, info) => {
   // Cambió de episodio sin que el video "terminara" (p. ej. Crunchyroll al saltar créditos).
   const np = e.lastNp;
   if (np && np.duration > 60 && np.time / np.duration > 0.9 && np.url && np.url !== info.url) sendEnded(id, np.url);
-  e.frames.clear(); e.page = null; e.lastNp = null;
+  e.frames.clear(); e.page = null; e.lastNp = null; e.quality = null; e.crQ = null;
   if (!siteOf(info.url)) tabs.delete(id);
   pushState(true);
 });
@@ -258,6 +265,8 @@ async function library(kind, arg) {
   try {
     if (kind === 'cr.continue') return await crContinue(crFetch);
     if (kind === 'cr.watchlist') return await crWatchlist(crFetch);
+    if (kind === 'cr.search') return await crSearch(crFetch, String(arg || '').slice(0, 100));
+    if (kind === 'cr.browse') return await crBrowse(crFetch, String(arg || 'populares'));
     if (kind === 'cr.episodes') {
       let { seriesId, seasonId } = arg || {};
       if (!seriesId) {
@@ -283,11 +292,15 @@ async function focusTab(tabId) {
 }
 
 async function onServer(m) {
-  if (m.t === 'settings') {
+  if (m.t === 'ext.reload') {
+    // Vuelve a leer la extensión desde su carpeta (si el instalador del PC la actualizó, carga la nueva).
+    chrome.runtime.reload();
+  } else if (m.t === 'settings') {
     await chrome.storage.local.set({ settings: m.settings });
   } else if (m.t === 'cmd') {
     const id = currentTab || pickCurrent();
     if (!id) return;
+    if (m.a === 'quality') return setQuality(id, String(m.v || 'auto'));
     chrome.tabs.sendMessage(id, { mando: true, cmd: m.a, v: m.v }).catch(() => {});
     setTimeout(() => pushState(true), 400);
   } else if (m.t === 'focus') {
@@ -323,4 +336,100 @@ async function onServer(m) {
       }
     }
   }
+}
+
+// ---------- Calidad de video ----------
+// YouTube: API interna del reproductor (mundo MAIN). Crunchyroll: el content script usa el menú de ajustes.
+// La calidad elegida se recuerda por sitio y se aplica sola a cada video nuevo ("auto" = la decide el sitio).
+const YT_RANK = ['hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
+const YT_NAMES = { hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' };
+const CR_DEFAULT = [{ id: 'alta', label: 'Más alta disponible' }, { id: 'moderada', label: 'Moderada' }, { id: 'ahorro', label: 'Ahorro de datos' }];
+let qPref = {};
+chrome.storage.local.get('quality').then((r) => { qPref = r.quality || {}; }).catch(() => {});
+
+function ytQualityMain(set) {
+  try {
+    const p = document.getElementById('movie_player');
+    if (!p || !p.getAvailableQualityLevels) return null;
+    if (set) p.setPlaybackQualityRange(set, set);
+    const labels = {};
+    for (const d of (p.getAvailableQualityData ? p.getAvailableQualityData() : [])) labels[d.quality] = d.qualityLabel;
+    return { cur: p.getPlaybackQuality(), levels: p.getAvailableQualityLevels(), labels };
+  } catch { return null; }
+}
+
+async function ytQuality(tabId, set) {
+  let q = null;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: ytQualityMain, args: [set || ''] });
+    q = r && r.result;
+  } catch {}
+  const e = tabs.get(tabId);
+  if (!e) return null;
+  const levels = q ? q.levels.filter((l) => l !== 'auto') : [];
+  e.quality = levels.length ? {
+    cur: YT_NAMES[q.cur] ? q.cur : null,
+    list: levels.map((l) => ({ id: l, label: String(q.labels[l] || YT_NAMES[l] || l).replace(/\s*premium.*$/i, '') })),
+  } : null;
+  return e.quality;
+}
+
+// La mejor calidad disponible que no supere la preferida.
+function ytPick(pref, list) {
+  const ids = list.map((x) => x.id);
+  if (ids.includes(pref)) return pref;
+  const r = YT_RANK.indexOf(pref);
+  return YT_RANK.slice(r + 1).find((x) => ids.includes(x)) || null;
+}
+
+function qualityOf(e) {
+  if (e.site === 'youtube' && e.quality) {
+    const q = e.quality;
+    return { pref: qPref.youtube || 'auto', cur: q.cur, curLabel: q.list.find((x) => x.id === q.cur)?.label || null, list: q.list };
+  }
+  if (e.site === 'crunchyroll') {
+    // Crunchyroll recuerda la opción por su cuenta; aquí se muestra la que tiene marcada su reproductor.
+    const list = e.crQ?.list?.length ? e.crQ.list : CR_DEFAULT;
+    const cur = e.crQ?.cur || null;
+    return { auto: false, pref: cur || qPref.crunchyroll || 'alta', cur, curLabel: null, list };
+  }
+  return null;
+}
+
+function videoKey(url) {
+  try { const u = new URL(url); return u.searchParams.get('v') || u.pathname; } catch { return url; }
+}
+
+function qualityWatch(tabId, e, frameId, msg) {
+  const now = Date.now();
+  if (e.site === 'youtube' && frameId === 0) {
+    if (e.qBusy || (!msg.important && now - (e.qAt || 0) < 15000)) return;
+    e.qBusy = true; e.qAt = now;
+    ytQuality(tabId).then(async (q) => {
+      const pref = qPref.youtube || 'auto';
+      const key = videoKey(e.url);
+      // Aplica la preferida una vez por video, cuando ya cargó y no hay anuncio.
+      if (q && pref !== 'auto' && e.qApplied !== key && !msg.video.ad) {
+        e.qApplied = key;
+        const want = ytPick(pref, q.list);
+        if (want && want !== q.cur) await ytQuality(tabId, want);
+      }
+      pushState(false);
+    }).finally(() => { e.qBusy = false; });
+  }
+}
+
+async function setQuality(tabId, q) {
+  const e = tabs.get(tabId);
+  if (!e || (e.site !== 'youtube' && e.site !== 'crunchyroll')) return;
+  qPref[e.site] = q;
+  chrome.storage.local.set({ quality: qPref }).catch(() => {});
+  e.qApplied = videoKey(e.url);
+  if (e.site === 'youtube') {
+    await ytQuality(tabId, q === 'auto' ? 'auto' : ytPick(q, e.quality?.list || []) || q);
+    setTimeout(() => ytQuality(tabId).then(() => pushState(true)), 1500);
+  } else {
+    chrome.tabs.sendMessage(tabId, { mando: true, cmd: 'crQuality', v: q }).catch(() => {});
+  }
+  pushState(true);
 }

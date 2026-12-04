@@ -25,8 +25,11 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 | | |
 |---|---|
 | **Now playing** | Title, artwork, progress and seeking for whatever is playing in the browser. Play/pause, ±10 s, previous/next, fullscreen, captions, speed, +85 s. Double-tap the artwork to skip 10 s, swipe it to seek. |
+| **Quality** | Pick the video quality from the phone. On YouTube (1080p, 720p…) your choice is remembered and applied to the next videos. On Crunchyroll: *Highest available*, *Moderate* or *Data saver*. |
 | **Queue** | Add videos from search, from your library or from the Android share sheet (*Share → Ver en la TV* in the YouTube app). Play now, play next or add to the end. Drag to reorder. The next video starts automatically when the current one ends. |
-| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. **Crunchyroll** *Continue watching* (with progress), *My list* and episodes by season. |
+| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. |
+| **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. |
+| **Updates** | The PC and the phone tell you when a new version is out and what to do. The extension reloads with one tap from the phone. |
 | **Skips** | Automatically presses *Skip intro* on Crunchyroll, Netflix and Disney+. Skips sponsors on YouTube with [SponsorBlock](https://sponsor.ajay.app). |
 | **Volume** | PC volume slider and mute. The phone's **volume buttons control the PC, even with the phone locked**. Switch the audio output (TV, speakers, headphones) from the phone. |
 | **Lock screen** | Media notification with artwork, play/pause, ±10 s and next, so you never need to open the app. |
@@ -75,7 +78,7 @@ All versions and their changes are listed on the [Releases page](https://github.
 
 You need the extension in the browser where you watch videos.
 
-1. Download **Mando-Extension.zip** and unzip it into a folder you will keep, for example `Documents\Mando-Extension`. Don't delete that folder afterwards. The PC installer also includes a copy: the **Abrir carpeta de la extensión** (*open extension folder*) button in the Mando window takes you to it.
+1. In the Mando window on the PC, click **Abrir carpeta de la extensión** (*open extension folder*). That's the copy bundled with the installer. **We recommend using that folder**, because it's updated every time you install a new version of Mando. (You can also download **Mando-Extension.zip** and unzip it into a folder you will keep.)
 2. Open the extensions page:
    - Brave: `brave://extensions`
    - Chrome: `chrome://extensions`
@@ -101,7 +104,13 @@ That's it. Play something in the browser and it shows up on the phone.
 
 ### Updating
 
-Install the new `Mando-Setup.exe` and `Mando.apk` over the old ones. Your pairing is kept. For the extension, unzip the new version into the same folder and click the reload icon (⟳) on the extension's card.
+When a new version is out, **Mando tells you**: an orange banner on the phone and a card in the PC window, with the steps and download buttons.
+
+1. **PC:** install the new `Mando-Setup.exe` over the old one. From the phone you can tap *Descargar en el PC* (*download on the PC*) and the PC opens the download.
+2. **Phone:** tap *Descargar Mando.apk* in the banner, open the file and tap **Update**.
+3. **Extension:** tap *Recargar extensión* (*reload extension*). If you loaded it from Mando's folder, that's all. If you loaded it from the .zip, unzip the new one over it and click ⟳ in `brave://extensions`.
+
+Your pairing and queue are kept.
 
 ### Optional: turn the PC on from the phone
 

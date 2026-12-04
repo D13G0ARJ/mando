@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Captions, Gauge,
-  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight,
+  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles,
 } from 'lucide-react';
 import { useMando, send } from '../conexion';
 import { toque } from '../nativo';
+import { AvisoActualizacion } from '../actualizacion';
+import { Carrusel } from './Explorar';
 
 export function fmt(t) {
   t = Math.max(0, Math.floor(t || 0));
@@ -38,7 +40,22 @@ export default function Control({ irA }) {
   const { np, ext, status, queue } = useMando();
   return (
     <div className="pantalla control">
+      <AvisoActualizacion />
       {np ? <Reproductor np={np} /> : <Vacio ext={ext} online={status === 'online'} irA={irA} />}
+      {np?.site === 'crunchyroll' && (
+        <button className="fila-atajo" onClick={() => { toque(); irA('explorar', { sitio: 'crunchyroll', vista: { kind: 'cr.episodes', label: 'Episodios' } }); }}>
+          <Clapperboard size={20} />
+          <span className="grow"><b>Episodios de la serie</b><small>Elige cualquier capítulo o temporada</small></span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      {np?.site === 'youtube' && (
+        <button className="fila-atajo" onClick={() => { toque(); irA('explorar', { sitio: 'youtube', vista: { kind: 'yt.related', label: 'Relacionados' } }); }}>
+          <Sparkles size={20} />
+          <span className="grow"><b>Videos relacionados</b><small>Para elegir lo siguiente</small></span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       {np && queue.length > 0 && (
         <button className="siguiente-cola" onClick={() => { toque(); irA('cola'); }}>
           <div className="mini" style={{ backgroundImage: queue[0].thumb ? `url("${queue[0].thumb}")` : undefined }} />
@@ -101,6 +118,8 @@ function Reproductor({ np }) {
   const mostrado = arrastre ?? tiempo;
   const pct = np.duration ? (mostrado / np.duration) * 100 : 0;
   const rate = np.rate || 1;
+  const [hojaCalidad, setHojaCalidad] = useState(false);
+  const q = np.quality;
 
   return (
     <>
@@ -146,7 +165,7 @@ function Reproductor({ np }) {
       )}
 
       <div className="acciones">
-        <button onClick={() => player('fullscreen')}><Maximize size={20} /><span>Pantalla completa</span></button>
+        <button onClick={() => player('fullscreen')}><Maximize size={20} /><span>Completa</span></button>
         {np.site === 'youtube' && (
           <button className={np.captions ? 'activo' : ''} onClick={() => player('captions')}><Captions size={20} /><span>Subtítulos</span></button>
         )}
@@ -154,9 +173,50 @@ function Reproductor({ np }) {
           const i = VELOCIDADES.indexOf(rate);
           player('rate', VELOCIDADES[(i + 1) % VELOCIDADES.length]);
         }}><Gauge size={20} /><span>{rate === 1 ? 'Velocidad' : rate + '×'}</span></button>
+        {q && (
+          <button className={q.auto !== false && q.pref !== 'auto' ? 'activo' : ''} onClick={() => { toque(); setHojaCalidad(true); }}>
+            <Settings2 size={20} /><span>{q.auto !== false && q.pref !== 'auto' ? (q.list.find((x) => x.id === q.pref)?.label || q.pref) : 'Calidad'}</span>
+          </button>
+        )}
         <button onClick={() => player('seek', 85)}><FastForward size={20} /><span>+85 s</span></button>
       </div>
+      {hojaCalidad && q && <HojaCalidad q={q} sitio={sitio.nombre} cerrar={() => setHojaCalidad(false)} />}
     </>
+  );
+}
+
+const CR_DESC = { alta: 'La mejor que permita tu conexión', moderada: 'Menos datos, buena calidad', ahorro: 'La más baja, para conexiones lentas' };
+
+// Calidad del video: la elegida se recuerda y se aplica a los siguientes videos del mismo sitio.
+function HojaCalidad({ q, sitio, cerrar }) {
+  useEffect(() => {
+    const f = (e) => { if (e.key === 'Escape') cerrar(); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [cerrar]);
+  const elegir = (id) => { toque(true); send({ t: 'player', a: 'quality', v: id }); cerrar(); };
+  const op = (id, texto, sub) => (
+    <button key={id} className={'hoja-op calidad' + (q.pref === id ? ' sel' : '')} onClick={() => elegir(id)}>
+      <span className="grow">{texto}{sub && <small>{sub}</small>}</span>
+      {q.pref === id && <Check size={20} />}
+    </button>
+  );
+  return (
+    <div className="velo" onClick={cerrar}>
+      <div className="hoja" onClick={(e) => e.stopPropagation()}>
+        <div className="hoja-cab">
+          <div className="grow">
+            <b>Calidad del video</b>
+            <small>{q.curLabel ? `Ahora: ${q.curLabel} · ` : ''}{q.auto === false ? `${sitio} la recuerda para los próximos episodios` : `se recuerda para ${sitio}`}</small>
+          </div>
+          <button className="hoja-x" onClick={cerrar} aria-label="Cerrar"><X size={20} /></button>
+        </div>
+        <div className="calidades">
+          {q.auto !== false && op('auto', 'Automática', 'La elige ' + sitio + ' según tu conexión')}
+          {q.list.map((x) => op(x.id, x.label, CR_DESC[x.id]))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -174,7 +234,17 @@ function Vacio({ ext, online, irA }) {
         <button className="atajo youtube" onClick={() => { toque(); send({ t: 'open', url: SITIOS.youtube.url }); }}><span>YouTube</span></button>
         <button className="atajo crunchyroll" onClick={() => { toque(); send({ t: 'open', url: SITIOS.crunchyroll.url }); }}><span>Crunchyroll</span></button>
       </div>
-      <button className="boton" onClick={() => irA('buscar')}>Buscar en YouTube</button>
+      {ext && online && (
+        <div className="vacio-carrusel">
+          <Carrusel kind="cr.continue" titulo="Seguir viendo en Crunchyroll" forma="ancho"
+            alTocar={(v) => { toque(true); if (v.kind === 'video') send({ t: 'open', url: v.url }); }}
+            verTodo={() => irA('explorar', { sitio: 'crunchyroll' })} />
+        </div>
+      )}
+      <div className="vacio-botones">
+        <button className="boton" onClick={() => irA('explorar', { sitio: 'crunchyroll' })}>Explorar anime</button>
+        <button className="boton" onClick={() => irA('explorar', { sitio: 'youtube' })}>Buscar en YouTube</button>
+      </div>
       <div className="transporte mini">
         <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'prev' }); }} aria-label="Anterior"><SkipBack size={22} /></button>
         <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'playpause' }); }} aria-label="Play/Pausa"><Play size={22} /></button>

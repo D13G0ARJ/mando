@@ -24,6 +24,7 @@ let state = {
   timer: null,
   queue: [],
   settings: { autoSkip: false, sponsorBlock: true },
+  versions: null,          // { pc, ext, browser, extReloadFailed, update } que informa el PC
 };
 const subs = new Set();
 function set(patch) { state = { ...state, ...patch }; subs.forEach((f) => f()); }
@@ -70,6 +71,7 @@ export function connect() {
       case 'settings': set({ settings: m.settings }); break;
       case 'np': set({ np: m.np ? { ...m.np, recv: Date.now() } : null }); break;
       case 'ext': set({ ext: m.ext }); break;
+      case 'versions': { const { t, ...v } = m; set({ versions: v }); break; }
       case 'volume': set({ volume: { level: m.level, muted: m.muted } }); break;
       case 'timer': set({ timer: m.timer }); break;
     }
@@ -169,7 +171,7 @@ export function olvidarPc() {
   clearTimeout(retryTimer);
   if (ws) { try { ws.close(); } catch {} ws = null; }
   guardarPc(null);
-  set({ pc: null, status: 'idle', np: null, volume: null, timer: null, ext: false, queue: [] });
+  set({ pc: null, status: 'idle', np: null, volume: null, timer: null, ext: false, queue: [], versions: null });
 }
 
 export { descubrir };

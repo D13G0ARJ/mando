@@ -163,6 +163,19 @@ public class MandoPlugin extends Plugin {
         return true;
     }
 
+    // Abre un enlace (p. ej. la descarga del APK nuevo) en el navegador del teléfono.
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!url.startsWith("https://github.com/D13G0ARJ/mando/")) { call.reject("url"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
     @PluginMethod
     public void setVolumeKeys(PluginCall call) {
         teclasVolumen = call.getBoolean("enabled", false);

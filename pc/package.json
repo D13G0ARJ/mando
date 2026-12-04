@@ -1,6 +1,6 @@
 {
   "name": "mando-pc",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Mando: controla YouTube y Crunchyroll del PC desde el teléfono.",
   "main": "main.js",
   "private": true,

@@ -36,7 +36,9 @@ export function useAjuste(clave, inicial) {
 
 export default function App() {
   const { pc, status, queue } = useMando();
-  const [tab, setTab] = useState('control');
+  const [tab, setTabRaw] = useState('control');
+  const [nav, setNav] = useState(null); // { sitio, vista, k } para abrir Explorar en un lugar concreto
+  const setTab = (t, destino) => { setTabRaw(t); setNav(destino ? { ...destino, k: Date.now() } : null); };
   const [volTeclas] = useAjuste('teclasVolumen', true);
   const [bloqueo] = useAjuste('controlesBloqueo', true);
   const [compartido, setCompartido] = useState(null);
@@ -86,7 +88,7 @@ export default function App() {
         {tab === 'control' && <Control irA={setTab} />}
         {tab === 'cola' && <Cola irA={setTab} />}
         {tab === 'touchpad' && <Touchpad />}
-        {tab === 'explorar' && <Explorar irA={setTab} />}
+        {tab === 'explorar' && <Explorar key={nav?.k || 'explorar'} irA={setTab} nav={nav} />}
         {tab === 'mas' && <Mas />}
       </main>
       <nav className="tabs">

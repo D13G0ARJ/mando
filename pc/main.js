@@ -14,6 +14,32 @@ const startHidden = process.argv.includes('--hidden');
 
 let store, server, tray, win = null, pairWin = null, quitting = false;
 
+// ---------- Actualizaciones: consulta la última versión publicada en GitHub ----------
+const REPO = 'D13G0ARJ/mando';
+function checkUpdates() {
+  return new Promise((resolve) => {
+    const req = require('https').get(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { 'User-Agent': 'Mando-app', Accept: 'application/vnd.github+json' }, timeout: 15000,
+    }, (res) => {
+      let body = '';
+      res.on('data', (d) => { body += d; if (body.length > 2e6) req.destroy(); });
+      res.on('end', () => {
+        try {
+          const r = JSON.parse(body);
+          const latest = String(r.tag_name || '').replace(/^v/, '');
+          if (!/^\d+\.\d+\.\d+$/.test(latest)) return resolve(null);
+          const asset = (n) => `https://github.com/${REPO}/releases/download/v${latest}/${n}`;
+          const u = { latest, page: `https://github.com/${REPO}/releases/tag/v${latest}`, exe: asset('Mando-Setup.exe'), apk: asset('Mando.apk'), zip: asset('Mando-Extension.zip'), checked: Date.now() };
+          if (server) server.setUpdate(u);
+          resolve(u);
+        } catch { resolve(null); }
+      });
+    });
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => req.destroy());
+  });
+}
+
 function prettyName() {
   const h = os.hostname();
   return h.charAt(0).toUpperCase() + h.slice(1).toLowerCase();
@@ -95,18 +121,30 @@ app.whenReady().then(() => {
     name: store.setting('name') || prettyName(),
     openExternal: (u) => shell.openExternal(u),
     captureScreen,
+    appVersion: app.getVersion(),
   });
   server.on('status', (s) => { send('status', s); updateTray(); });
   server.on('pair-request', (req) => showPairWindow(req));
+  // Desde el teléfono: muestra la ventana (con el aviso y los pasos) y abre la descarga del instalador.
+  server.on('show-update', (u) => {
+    createWindow();
+    if (u && u.exe) shell.openExternal(u.exe);
+  });
   server.on('paired', () => { if (pairWin) pairWin.webContents.send('paired'); });
   server.on('error', (e) => {
     console.error(e);
     if (e.code === 'EADDRINUSE') send('fatal', 'El puerto 8787 está ocupado. ¿Hay otra copia de Mando abierta?');
   });
   server.start();
+  checkUpdates();
+  setInterval(checkUpdates, 6 * 3600 * 1000);
 
   ipcMain.handle('status', () => server.status());
   ipcMain.handle('extDir', () => EXT_DIR);
+  ipcMain.handle('reloadExt', () => server.reloadExtension());
+  ipcMain.handle('checkUpdates', () => checkUpdates());
+  // Solo se abren las descargas y la página de este proyecto.
+  ipcMain.handle('openRelease', (_e, url) => { if (/^https:\/\/github\.com\/D13G0ARJ\/mando\//.test(String(url))) shell.openExternal(String(url)); });
   ipcMain.handle('openExtDir', () => shell.openPath(EXT_DIR));
   ipcMain.handle('copy', (_e, text) => require('electron').clipboard.writeText(String(text)));
   ipcMain.handle('revoke', (_e, id) => server.revoke(id));

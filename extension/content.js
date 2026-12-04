@@ -1,8 +1,10 @@
 // Mando — se ejecuta en cada marco de cada página.
 // Si hay un video, informa de su estado (metadatos, botones de saltar/siguiente) y ejecuta las órdenes.
 (() => {
-  if (window.__mandoLoaded) return;
-  window.__mandoLoaded = true;
+  // Si ya hay una copia viva, no se duplica. Una copia de antes de recargar la extensión queda
+  // "huérfana" (sin chrome.runtime.id): en ese caso esta la reemplaza.
+  if (window.__mandoVivo && window.__mandoVivo()) return;
+  window.__mandoVivo = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
 
   const HOST = location.hostname;
   const SITE =
@@ -311,6 +313,105 @@
     v.currentTime = Math.max(0, Math.min(v.duration - 0.5, target));
   }
 
+  // ---------- Calidad en Crunchyroll (no tiene API: se usa el menú de ajustes del reproductor) ----------
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const label = (el) => clean(el.getAttribute('aria-label') || el.innerText || el.textContent);
+  const shown = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+  async function waitFor(fn, ms = 2000) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { const r = fn(); if (r) return r; await sleep(80); }
+    return null;
+  }
+  function wakeControls(v) {
+    const r = v.getBoundingClientRect();
+    const o = { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    for (const el of [v, v.parentElement, document.body]) {
+      if (!el) continue;
+      el.dispatchEvent(new PointerEvent('pointermove', o));
+      el.dispatchEvent(new MouseEvent('mousemove', o));
+    }
+  }
+  const SETTINGS_RE = /settings|configuraci|ajustes|config/i;
+  const QUALITY_RE = /^(calidad|quality|qualidade|qualit[ée]|resoluci[oó]n|resolution)/i;
+  const RES_RE = /^(auto|autom[aá]tic[oa]|\d{3,4}p)\b/i;
+  function findSettingsBtn() {
+    return [...document.querySelectorAll('[data-testid*="settings" i], button, [role="button"]')].find((el) =>
+      shown(el) && SETTINGS_RE.test(`${el.dataset.testid || ''} ${el.getAttribute('aria-label') || ''} ${el.title || ''}`)) || null;
+  }
+  // Elementos "hoja" (sin hijos con el mismo texto) cuyo texto cumple el patrón.
+  function leaves(re) {
+    const out = [];
+    for (const el of document.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"], [role="radio"], li, button, [data-testid], div, span')) {
+      if (!shown(el)) continue;
+      const t = label(el);
+      if (!t || t.length > 40 || !re.test(t)) continue;
+      if ([...el.children].some((c) => re.test(label(c)))) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  const clickable = (el) => el.closest('[role="menuitem"], [role="menuitemradio"], [role="option"], [role="radio"], button, li, [tabindex]') || el;
+  const resName = (t) => (/^auto/i.test(t) ? 'auto' : (t.match(/\d{3,4}p/i) || [t])[0].toLowerCase());
+  const isSelected = (el) => {
+    for (let n = el, i = 0; n && i < 4; n = n.parentElement, i++) {
+      if (n.getAttribute('aria-checked') === 'true' || n.getAttribute('aria-selected') === 'true' || /\b(selected|active|checked)\b/i.test(n.className?.baseVal ?? n.className ?? '')) return true;
+    }
+    return false;
+  };
+  // El reproductor actual ofrece "Más alta disponible / Moderada / Ahorro de datos" (sin resoluciones);
+  // si algún día vuelve a mostrar 1080p/720p, también se reconocen.
+  const CR_NIVELES = [
+    { id: 'alta', re: /alta|highest|high|m[aá]xima|best/i },
+    { id: 'moderada', re: /moderad|medium|balanced|media/i },
+    { id: 'ahorro', re: /ahorro|saver|low|baja|data/i },
+  ];
+  const nivelDe = (t) => (t.match(/\d{3,4}p/i) || [])[0]?.toLowerCase() || CR_NIVELES.find((n) => n.re.test(t))?.id || null;
+  function crRadios() {
+    const r = [...document.querySelectorAll('[role="menuitemradio"]')].filter(shown).filter((el) => nivelDe(label(el)));
+    if (r.length > 1) return r;
+    const l = leaves(RES_RE);
+    return l.length > 1 ? l.map(clickable) : null;
+  }
+  let crBusy = false;
+  async function crQuality(target) {
+    const v = findVideo()?.v;
+    if (!v || crBusy) return;
+    crBusy = true;
+    let btn = null, abierto = false;
+    try {
+      let radios = crRadios();
+      if (!radios) {
+        wakeControls(v);
+        btn = await waitFor(findSettingsBtn, 1500);
+        if (!btn) { post({ type: 'skipped', text: 'No encontré los ajustes del reproductor' }); return; }
+        click(btn); abierto = true;
+        radios = await waitFor(crRadios, 1200);
+        if (!radios) {
+          // Menús antiguos: la calidad está en un submenú.
+          const item = leaves(QUALITY_RE).find((el) => !el.querySelector('[role="menuitemradio"]'));
+          if (item) { click(clickable(item)); radios = await waitFor(crRadios, 1200); }
+        }
+      }
+      if (!radios) { post({ type: 'skipped', text: 'Este reproductor no deja cambiar la calidad' }); return; }
+      const list = [];
+      for (const r of radios) { const id = nivelDe(label(r)); if (id && !list.some((x) => x.id === id)) list.push({ id, label: label(r) }); }
+      const marcado = radios.find(isSelected);
+      let cur = marcado ? nivelDe(label(marcado)) : null;
+      if (target) {
+        const pick = radios.find((r) => nivelDe(label(r)) === target);
+        if (pick) { click(pick); cur = target; }
+      }
+      post({ type: 'crQuality', list, cur });
+    } catch (e) {
+      post({ type: 'skipped', text: 'No se pudo cambiar la calidad' });
+      console.warn('Mando calidad', e);
+    } finally {
+      crBusy = false;
+      // Cierra el menú si lo abrimos nosotros y sigue abierto.
+      if (abierto) setTimeout(() => { if (crRadios()) { const b = findSettingsBtn(); if (b) click(b); } }, 300);
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (!msg || !msg.mando) return;
     if (msg.cmd === 'fetch') {
@@ -344,6 +445,7 @@
         else if (IS_TOP && v) seek(v, 0, false);
         break;
       }
+      case 'crQuality': if (SITE === 'crunchyroll' && v) crQuality(msg.v); break;
       case 'captions': if (SITE === 'youtube') click(document.querySelector('#movie_player .ytp-subtitles-button')); break;
       case 'focusPlayer':
         if (v) {

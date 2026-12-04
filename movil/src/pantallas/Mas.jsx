@@ -3,6 +3,7 @@ import { Moon, Power, MonitorOff, Timer, X, Unlink, Speaker, Headphones, Tv, Che
 import { useMando, send, olvidarPc, request, on } from '../conexion';
 import { toque, nativo, getVibrar, setVibrar } from '../nativo';
 import { useAjuste } from '../App';
+import { AvisoActualizacion, VERSION_APP } from '../actualizacion';
 
 const MINUTOS = [15, 30, 45, 60, 90, 120];
 
@@ -20,6 +21,7 @@ export default function Mas() {
 
   return (
     <div className="pantalla mas">
+      <AvisoActualizacion />
       <section className="tarjeta">
         <h3><Timer size={16} />Temporizador</h3>
         {timer ? <Cuenta timer={timer} /> : (
@@ -82,7 +84,7 @@ export default function Mas() {
           <button className="boton sutil" onClick={() => setConfirmar('olvidar')}><Unlink size={16} />Cambiar de PC</button>
         </div>
       </section>
-      <p className="version">Mando 1.4.1</p>
+      <p className="version">Mando {VERSION_APP}</p>
 
       {confirmar && (
         <Dialogo

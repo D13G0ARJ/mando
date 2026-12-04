@@ -28,6 +28,14 @@ function lanInterfaces() {
 }
 const lanAddresses = () => lanInterfaces().map((i) => i.address);
 
+// Compara "1.4.2" con "1.5.0": negativo si a es más vieja.
+function cmpVersion(a, b) {
+  const pa = String(a || '0').replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = String(b || '0').replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+}
+
 function broadcastAddr(i) {
   const ip = i.address.split('.').map(Number), m = i.netmask.split('.').map(Number);
   return ip.map((b, k) => (b | (~m[k] & 255))).join('.');
@@ -44,8 +52,12 @@ class MandoServer extends EventEmitter {
     this.name = opts.name || os.hostname();
     this.openExternal = opts.openExternal || (() => {});
     this.captureScreen = opts.captureScreen || null;
+    this.appVersion = opts.appVersion || null;
     this.phones = new Set();
     this.ext = null;
+    this.extInfo = null;      // { version, browser } que informa la extensión
+    this.extReloadAt = 0;     // cuándo se le pidió recargarse (para saber si siguió vieja)
+    this.update = null;       // { latest, page, exe, apk, zip } desde GitHub
     this.nowPlaying = null;
     this.pending = new Map(); // requestId -> { code, device, deviceId, tries, expires }
     this.timer = null; // { action, at, handle } | { action, atEnd: true }
@@ -99,6 +111,7 @@ class MandoServer extends EventEmitter {
       port: PORT,
       phones: [...new Set([...this.phones].map((ws) => ws.device.name))],
       extension: !!this.ext,
+      versions: this.versions(),
       nowPlaying: this.nowPlaying,
       devices: this.store.devices.map(({ token, ...d }) => d),
       pending: [...this.pending.entries()].map(([id, p]) => ({ id, code: p.code, device: p.device, expires: p.expires })),
@@ -107,6 +120,26 @@ class MandoServer extends EventEmitter {
     };
   }
   changed() { this.emit('status', this.status()); }
+
+  // Versiones de las tres piezas y la última publicada, para avisar qué hay que actualizar.
+  versions() {
+    return {
+      pc: this.appVersion || null,
+      ext: this.ext ? (this.extInfo?.version || '0') : null, // '0' = extensión antigua que no informa su versión
+      browser: this.extInfo?.browser || null,
+      extReloadFailed: !!(this.extReloadAt && this.ext && this.extInfo && cmpVersion(this.extInfo.version, this.appVersion) < 0 && Date.now() - this.extReloadAt < 600000),
+      update: this.update,
+    };
+  }
+  setUpdate(u) {
+    this.update = u;
+    this.broadcast({ t: 'versions', ...this.versions() });
+    this.changed();
+  }
+  reloadExtension() {
+    this.extReloadAt = Date.now();
+    return this.toExt({ t: 'ext.reload' });
+  }
 
   // Datos que el teléfono necesita para encender el PC con Wake-on-LAN.
   wakeInfo() {
@@ -209,6 +242,7 @@ class MandoServer extends EventEmitter {
     this.phones.add(ws);
     this.store.touch(dev);
     this.send(ws, { t: 'hello', name: this.name, id: this.store.pcId, ext: !!this.ext, version: VERSION, wake: this.wakeInfo(), settings: this.settings });
+    this.send(ws, { t: 'versions', ...this.versions() });
     this.send(ws, { t: 'np', np: this.nowPlaying });
     this.send(ws, { t: 'timer', timer: this.timerState() });
     this.send(ws, { t: 'queue', ...this.queue.state() });
@@ -227,6 +261,7 @@ class MandoServer extends EventEmitter {
   onExt(ws) {
     if (this.ext) try { this.ext.close(); } catch {}
     this.ext = ws;
+    this.extInfo = null;
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });
     this.send(ws, { t: 'settings', settings: this.settings });
@@ -237,16 +272,23 @@ class MandoServer extends EventEmitter {
       try { this.onExtMessage(m); } catch (e) { this.emit('error', e); }
     });
     ws.on('close', () => {
-      if (this.ext === ws) { this.ext = null; this.nowPlaying = null; this.broadcast({ t: 'np', np: null }); }
+      if (this.ext === ws) { this.ext = null; this.extInfo = null; this.nowPlaying = null; this.broadcast({ t: 'np', np: null }); }
       this.broadcast({ t: 'ext', ext: false });
+      this.broadcast({ t: 'versions', ...this.versions() });
       this.changed();
     });
     this.broadcast({ t: 'ext', ext: true });
+    this.broadcast({ t: 'versions', ...this.versions() });
     this.changed();
   }
 
   onExtMessage(m) {
     switch (m.t) {
+      case 'ext.hello':
+        this.extInfo = { version: String(m.version || '0').slice(0, 20), browser: String(m.browser || '').slice(0, 20) || null };
+        this.broadcast({ t: 'versions', ...this.versions() });
+        this.changed();
+        return;
       case 'np': {
         const prev = this.nowPlaying;
         this.nowPlaying = m.np || null;
@@ -262,7 +304,10 @@ class MandoServer extends EventEmitter {
         const r = this.libRequests.get(m.id);
         if (!r) return;
         this.libRequests.delete(m.id);
-        this.send(r.ws, { t: 'lib.result', id: r.phoneId, items: m.items || [], error: m.error || null, title: m.title || null });
+        this.send(r.ws, {
+          t: 'lib.result', id: r.phoneId, items: m.items || [], error: m.error || null, title: m.title || null,
+          seasons: m.seasons || null, seasonId: m.seasonId || null, seriesId: m.seriesId || null,
+        });
         return;
       }
     }
@@ -296,6 +341,8 @@ class MandoServer extends EventEmitter {
   onPhoneMessage(ws, m) {
     switch (m.t) {
       case 'ping': return this.send(ws, { t: 'pong', id: m.id });
+      case 'ext.reload': return this.reloadExtension();
+      case 'pc.update': return this.emit('show-update', this.update);
       case 'move': return win.mouseMove(m.dx, m.dy);
       case 'click': return win.mouseClick(m.b, !!m.double);
       case 'button': return win.mouseButton(m.b, !!m.down);
@@ -466,4 +513,4 @@ class MandoServer extends EventEmitter {
   }
 }
 
-module.exports = { MandoServer, PORT, DISCOVERY_PORT, lanAddresses };
+module.exports = { MandoServer, PORT, DISCOVERY_PORT, lanAddresses, cmpVersion };
