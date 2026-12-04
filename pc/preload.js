@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('mando', {
   getSettings: () => ipcRenderer.invoke('getSettings'),
   setAutostart: (on) => ipcRenderer.invoke('setAutostart', on),
   setName: (n) => ipcRenderer.invoke('setName', n),
+  setNavegador: (n) => ipcRenderer.invoke('setNavegador', n),
   on: (channel, cb) => {
     const ok = ['status', 'paired', 'fatal'];
     if (!ok.includes(channel)) return;

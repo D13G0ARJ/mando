@@ -286,6 +286,8 @@ class MandoServer extends EventEmitter {
     switch (m.t) {
       case 'ext.hello':
         this.extInfo = { version: String(m.version || '0').slice(0, 20), browser: String(m.browser || '').slice(0, 20) || null };
+        // Se recuerda el navegador de la extensión para abrir los videos ahí aunque esté cerrado.
+        if (this.extInfo.browser && this.store.setting('browser') !== this.extInfo.browser) this.store.setting('browser', this.extInfo.browser);
         this.broadcast({ t: 'versions', ...this.versions() });
         this.changed();
         return;

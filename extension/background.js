@@ -64,12 +64,13 @@ function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj))
 
 // ---------- Estado de las pestañas ----------
 const SITE_NAMES = {
-  youtube: 'YouTube', crunchyroll: 'Crunchyroll', netflix: 'Netflix', twitch: 'Twitch',
+  youtube: 'YouTube', ytmusic: 'YouTube Music', crunchyroll: 'Crunchyroll', netflix: 'Netflix', twitch: 'Twitch',
   disney: 'Disney+', prime: 'Prime Video', max: 'Max', vix: 'ViX', star: 'Star+', web: 'Web',
 };
 function siteOf(url) {
   try {
     const h = new URL(url).hostname;
+    if (h === 'music.youtube.com') return 'ytmusic';
     if (h.endsWith('youtube.com')) return 'youtube';
     if (h.endsWith('crunchyroll.com')) return 'crunchyroll';
     if (h.endsWith('netflix.com')) return 'netflix';
@@ -347,7 +348,7 @@ async function onServer(m) {
       if (currentTab && tabs.get(currentTab)?.site === site) target = currentTab;
       else {
         const host = new URL(m.url).hostname.split('.').slice(-2).join('.');
-        const list = await chrome.tabs.query({ url: `*://*.${host}/*` });
+        const list = (await chrome.tabs.query({ url: `*://*.${host}/*` })).filter((t) => siteOf(t.url) === site);
         target = list.length ? list[list.length - 1].id : null;
       }
     }

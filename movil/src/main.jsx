@@ -3,5 +3,8 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
 import App from './App';
+import { aplicarTema, temaGuardado } from './tema';
+
+aplicarTema(temaGuardado());
 
 createRoot(document.getElementById('root')).render(<App />);

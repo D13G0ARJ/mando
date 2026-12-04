@@ -31,6 +31,9 @@ function useTiempo(np) {
 const SITIOS = {
   youtube: { nombre: 'YouTube', url: 'https://www.youtube.com/' },
   crunchyroll: { nombre: 'Crunchyroll', url: 'https://www.crunchyroll.com/' },
+  ytmusic: { nombre: 'YouTube Music', url: 'https://music.youtube.com/' },
+  netflix: { nombre: 'Netflix', url: 'https://www.netflix.com/browse' },
+  disney: { nombre: 'Disney+', url: 'https://www.disneyplus.com/home' },
 };
 const VELOCIDADES = [1, 1.25, 1.5, 2, 0.75];
 
@@ -281,7 +284,10 @@ function Vacio({ ext, online, irA }) {
       )}
       <div className="atajos">
         <button className="atajo youtube" onClick={() => { toque(); send({ t: 'open', url: SITIOS.youtube.url }); }}><span>YouTube</span></button>
+        <button className="atajo ytmusic" onClick={() => { toque(); send({ t: 'open', url: SITIOS.ytmusic.url }); }}><span>YouTube Music</span></button>
         <button className="atajo crunchyroll" onClick={() => { toque(); send({ t: 'open', url: SITIOS.crunchyroll.url }); }}><span>Crunchyroll</span></button>
+        <button className="atajo netflix" onClick={() => { toque(); send({ t: 'open', url: SITIOS.netflix.url }); }}><span>Netflix</span></button>
+        <button className="atajo disney" onClick={() => { toque(); send({ t: 'open', url: SITIOS.disney.url }); }}><span>Disney+</span></button>
       </div>
       {ext && online && (
         <div className="vacio-carrusel">

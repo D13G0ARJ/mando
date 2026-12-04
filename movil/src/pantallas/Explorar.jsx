@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Search, X, Clock, ArrowUpLeft, Mic, ArrowLeft, Rss, Clock3, History, ThumbsUp, ListVideo,
-  Sparkles, Clapperboard, ListPlus, Home, RefreshCw, ChevronRight, Tv,
+  Sparkles, Clapperboard, ListPlus, Home, RefreshCw, ChevronRight, Tv, Bookmark, Film, Flame, MonitorPlay, Music, Compass, Library, Heart,
 } from 'lucide-react';
 import { request, send, useMando, enCola, toast } from '../conexion';
 import { toque, dictar, nativo } from '../nativo';
@@ -17,6 +17,42 @@ const YT = [
   { kind: 'yt.liked', label: 'Me gusta', Icon: ThumbsUp },
   { kind: 'yt.playlists', label: 'Tus listas', Icon: ListVideo },
 ];
+// Netflix y Disney+ no tienen catálogo propio aquí: se abren en la TV y se controlan igual.
+const STREAMING = {
+  ytmusic: {
+    nombre: 'YouTube Music',
+    nota: 'Con YouTube Music en la TV, la pestaña Control pausa, pasa a la siguiente canción y vuelve a la anterior. La búsqueda se abre en el PC.',
+    buscar: (q) => 'https://music.youtube.com/search?q=' + encodeURIComponent(q),
+    enlaces: [
+      { label: 'Inicio', Icon: Home, url: 'https://music.youtube.com/' },
+      { label: 'Explorar', Icon: Compass, url: 'https://music.youtube.com/explore' },
+      { label: 'Biblioteca', Icon: Library, url: 'https://music.youtube.com/library' },
+      { label: 'Me gusta', Icon: Heart, url: 'https://music.youtube.com/playlist?list=LM' },
+      { label: 'Historial', Icon: History, url: 'https://music.youtube.com/history' },
+    ],
+  },
+  netflix: {
+    nombre: 'Netflix',
+    buscar: (q) => 'https://www.netflix.com/search?q=' + encodeURIComponent(q),
+    enlaces: [
+      { label: 'Inicio', Icon: Home, url: 'https://www.netflix.com/browse' },
+      { label: 'Mi lista', Icon: Bookmark, url: 'https://www.netflix.com/browse/my-list' },
+      { label: 'Series', Icon: MonitorPlay, url: 'https://www.netflix.com/browse/genre/83' },
+      { label: 'Películas', Icon: Film, url: 'https://www.netflix.com/browse/genre/34399' },
+      { label: 'Nuevo y popular', Icon: Flame, url: 'https://www.netflix.com/latest' },
+    ],
+  },
+  disney: {
+    nombre: 'Disney+',
+    enlaces: [
+      { label: 'Inicio', Icon: Home, url: 'https://www.disneyplus.com/home' },
+      { label: 'Mi lista', Icon: Bookmark, url: 'https://www.disneyplus.com/watchlist' },
+      { label: 'Buscar en la TV', Icon: Search, url: 'https://www.disneyplus.com/search' },
+    ],
+  },
+};
+const SITIOS_EXPLORAR = ['youtube', 'ytmusic', 'crunchyroll', 'netflix', 'disney'];
+
 const ERRORES = {
   noext: 'Falta la extensión de Mando en el navegador del PC.',
   login: 'Inicia sesión en ese sitio en Brave y vuelve a intentarlo.',
@@ -28,7 +64,10 @@ const ERRORES = {
 
 export default function Explorar({ irA, nav }) {
   const { np } = useMando();
-  const [sitio, setSitioRaw] = useState(() => nav?.sitio || localStorage.getItem('mando.explorar') || (np?.site === 'crunchyroll' ? 'crunchyroll' : 'youtube'));
+  const [sitio, setSitioRaw] = useState(() => {
+    const g = nav?.sitio || localStorage.getItem('mando.explorar') || np?.site;
+    return SITIOS_EXPLORAR.includes(g) ? g : 'youtube';
+  });
   const setSitio = (s) => { toque(); setSitioRaw(s); localStorage.setItem('mando.explorar', s); };
   const [vista, setVista] = useState(nav?.vista || null); // { kind, arg, title }
   const [hoja, setHoja] = useState(null);
@@ -43,9 +82,12 @@ export default function Explorar({ irA, nav }) {
         <>
         <div className="segmento sitios">
           <button className={sitio === 'youtube' ? 'on youtube' : ''} onClick={() => setSitio('youtube')}>YouTube</button>
+          <button className={sitio === 'ytmusic' ? 'on ytmusic' : ''} onClick={() => setSitio('ytmusic')}>YouTube Music</button>
           <button className={sitio === 'crunchyroll' ? 'on crunchyroll' : ''} onClick={() => setSitio('crunchyroll')}>Crunchyroll</button>
+          <button className={sitio === 'netflix' ? 'on netflix' : ''} onClick={() => setSitio('netflix')}>Netflix</button>
+          <button className={sitio === 'disney' ? 'on disney' : ''} onClick={() => setSitio('disney')}>Disney+</button>
         </div>
-        {sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
+        {STREAMING[sitio] ? <Streaming key={sitio} id={sitio} abrirAhora={abrirAhora} /> : sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
         <Buscador abrirAhora={abrirAhora} setHoja={setHoja} inicio={(
           <div className="biblioteca">
             <h3>YouTube</h3>
@@ -170,6 +212,28 @@ export function Carrusel({ kind, arg, titulo, forma = 'ancho', alTocar, verTodo 
         </div>
       )}
     </section>
+  );
+}
+
+function Streaming({ id, abrirAhora }) {
+  const s = STREAMING[id];
+  const [q, setQ] = useState('');
+  const buscar = (e) => { e.preventDefault(); if (q.trim() && s.buscar) abrirAhora({ url: s.buscar(q.trim()) }); };
+  return (
+    <div className="streaming">
+      {s.buscar && <form className="buscador" onSubmit={buscar}>
+        <Search size={19} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={'Buscar en ' + s.nombre} enterKeyHint="search" />
+        {q && <button type="button" onClick={() => setQ('')} aria-label="Borrar"><X size={18} /></button>}
+      </form>}
+      <div className="biblioteca">
+        <h3>Abrir en la TV</h3>
+        <div className="rejilla">
+          {s.enlaces.map((e) => <Tarjeta key={e.label} s={e} sitio={id} onClick={() => abrirAhora({ url: e.url })} />)}
+        </div>
+      </div>
+      <p className="nota streaming-nota">{s.nota || `Con ${s.nombre} en la TV, la pestaña Control pausa, adelanta ±10 s, salta intros y pasa al siguiente episodio.` + (s.buscar ? ` La búsqueda se abre en ${s.nombre}, en el PC.` : ' Para buscar, abre «Buscar en la TV» y escribe con el teclado del Touchpad.')}</p>
+    </div>
   );
 }
 

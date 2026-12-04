@@ -107,6 +107,37 @@ function updateTray() {
   ]));
 }
 
+// Abre una dirección en el navegador donde está la extensión (no en el predeterminado de Windows),
+// para que el teléfono pueda controlar lo que se abra aunque ese navegador estuviera cerrado.
+const NAVEGADORES = {
+  Brave: ['BraveSoftware/Brave-Browser/Application/brave.exe'],
+  Chrome: ['Google/Chrome/Application/chrome.exe'],
+  Edge: ['Microsoft/Edge/Application/msedge.exe'],
+  Opera: ['Programs/Opera/opera.exe', 'Opera/opera.exe', 'Programs/Opera GX/opera.exe'],
+  'Opera GX': ['Programs/Opera GX/opera.exe'],
+  Vivaldi: ['Vivaldi/Application/vivaldi.exe'],
+};
+const navegadoresInstalados = () => Object.keys(NAVEGADORES).filter((n) => rutaNavegador(n));
+// 'auto' = el navegador donde está conectada la extensión (o el último que se conectó).
+const navegadorAuto = () => server?.extInfo?.browser || store?.setting('browser') || 'Brave';
+function rutaNavegador(nombre) {
+  const fs = require('fs');
+  const bases = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
+  for (const rel of NAVEGADORES[nombre] || []) {
+    for (const b of bases) { const p = path.join(b, rel); if (fs.existsSync(p)) return p; }
+  }
+  return null;
+}
+function abrirEnNavegador(url) {
+  const elegido = store?.setting('navegador');
+  const nombre = elegido && elegido !== 'auto' ? elegido : navegadorAuto();
+  const exe = rutaNavegador(nombre);
+  if (!exe) return shell.openExternal(url);
+  try {
+    require('child_process').spawn(exe, [url], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  } catch { shell.openExternal(url); }
+}
+
 function send(channel, data) {
   for (const w of [win, pairWin]) if (w && !w.isDestroyed()) w.webContents.send(channel, data);
 }
@@ -119,7 +150,7 @@ app.whenReady().then(() => {
   }
   server = new MandoServer(store, {
     name: store.setting('name') || prettyName(),
-    openExternal: (u) => shell.openExternal(u),
+    openExternal: abrirEnNavegador,
     captureScreen,
     appVersion: app.getVersion(),
   });
@@ -150,7 +181,8 @@ app.whenReady().then(() => {
   ipcMain.handle('revoke', (_e, id) => server.revoke(id));
   ipcMain.handle('cancelPair', (_e, id) => { server.cancelPairing(id); if (pairWin) pairWin.close(); });
   ipcMain.handle('closePair', () => { if (pairWin) pairWin.close(); });
-  ipcMain.handle('getSettings', () => ({ autostart: !!store.setting('autostart'), name: server.name, version: app.getVersion(), packaged: app.isPackaged }));
+  ipcMain.handle('setNavegador', (_e, n) => { n = String(n); if (n === 'auto' || NAVEGADORES[n]) store.setting('navegador', n); });
+  ipcMain.handle('getSettings', () => ({ navegador: store.setting('navegador') || 'auto', navegadores: navegadoresInstalados(), navegadorAuto: navegadorAuto(), autostart: !!store.setting('autostart'), name: server.name, version: app.getVersion(), packaged: app.isPackaged }));
   ipcMain.handle('setAutostart', (_e, on) => {
     store.setting('autostart', !!on);
     app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] });

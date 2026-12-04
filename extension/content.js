@@ -8,6 +8,7 @@
 
   const HOST = location.hostname;
   const SITE =
+    HOST === 'music.youtube.com' ? 'ytmusic' :
     HOST.endsWith('youtube.com') ? 'youtube' :
     HOST.endsWith('crunchyroll.com') ? 'crunchyroll' :
     HOST.endsWith('netflix.com') ? 'netflix' :
@@ -106,6 +107,7 @@
       const b = document.querySelector('#movie_player .ytp-next-button');
       return b && b.getAttribute('aria-disabled') !== 'true' && b.style.display !== 'none' ? b : null;
     }
+    if (SITE === 'ytmusic') return document.querySelector('ytmusic-player-bar .next-button');
     if (SITE === 'netflix') return document.querySelector('[data-uia="next-episode-seamless-button"], [data-uia="next-episode-seamless-button-draining"], button[data-uia="control-next"]');
     if (SITE === 'crunchyroll') {
       if (!IS_TOP) {
@@ -121,6 +123,7 @@
       const b = document.querySelector('#movie_player .ytp-prev-button');
       return b && b.style.display !== 'none' && visible(b) ? b : null;
     }
+    if (SITE === 'ytmusic') return document.querySelector('ytmusic-player-bar .previous-button');
     if (SITE === 'crunchyroll' && IS_TOP) return document.querySelector('a[data-t="prev-episode"], [data-t="prev-episode"] a') || findByText(PREV_RE);
     return null;
   }
@@ -158,6 +161,18 @@
         hasNext: !!findNext(), hasPrev: !!findPrev(),
         ad: !!document.querySelector('#movie_player.ad-showing'),
         captions: ccBtn && visible(ccBtn) ? ccBtn.getAttribute('aria-pressed') === 'true' : null,
+      };
+    }
+    if (SITE === 'ytmusic') {
+      // Las etiquetas og: no cambian al pasar de canción; mediaSession y ?v= sí.
+      const md = mediaMeta() || {};
+      const id = ytVideoId();
+      return {
+        url,
+        title: md.title || document.title.replace(/ - YouTube Music$/, ''),
+        subtitle: md.artist || '',
+        image: md.artwork || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ''),
+        hasNext: !!findNext(), hasPrev: !!findPrev(),
       };
     }
     if (SITE === 'crunchyroll') {

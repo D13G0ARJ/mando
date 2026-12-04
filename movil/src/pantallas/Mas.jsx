@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Moon, Power, MonitorOff, Timer, X, Unlink, Speaker, Headphones, Tv, Check, Zap, Clapperboard } from 'lucide-react';
+import { Moon, Palette, Power, MonitorOff, Timer, X, Unlink, Speaker, Headphones, Tv, Check, Zap, Clapperboard } from 'lucide-react';
 import { useMando, send, olvidarPc, request, on } from '../conexion';
 import { toque, nativo, getVibrar, setVibrar } from '../nativo';
 import { useAjuste } from '../App';
 import { AvisoActualizacion, VERSION_APP } from '../actualizacion';
+import { TEMAS, temaGuardado, cambiarTema } from '../tema';
 
 const MINUTOS = [15, 30, 45, 60, 90, 120];
 
@@ -71,6 +72,8 @@ export default function Mas() {
           <p className="nota">Si el PC está suspendido, aparece <b>Encender PC</b> arriba. Antes hay que activar el encendido por red una vez en el PC.</p>
         )}
       </section>
+
+      <SelectorTema />
 
       <section className="tarjeta">
         <h3>Ajustes</h3>
@@ -200,5 +203,33 @@ function Dialogo({ titulo, texto, ok, aceptar, cancelar }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SelectorTema() {
+  const [actual, setActual] = useState(temaGuardado);
+  return (
+    <section className="tarjeta">
+      <h3><Palette size={16} />Tema</h3>
+      <div className="temas" role="radiogroup" aria-label="Tema">
+        {TEMAS.map((t) => {
+          const [fondo, tarjeta, acento, texto] = t.muestra;
+          return (
+            <button key={t.id} role="radio" aria-checked={actual === t.id} className={'tema' + (actual === t.id ? ' on' : '')}
+              onClick={() => { toque(); setActual(cambiarTema(t.id)); }}>
+              <span className="tema-muestra" style={{ background: fondo }} aria-hidden="true">
+                {actual === t.id && <span className="tema-check"><Check size={13} strokeWidth={3} /></span>}
+                <span className="m-tarjeta" style={{ background: tarjeta, backdropFilter: t.vidrio ? 'blur(8px)' : undefined }}>
+                  <span className="m-play" style={{ background: acento }} />
+                  <span className="m-linea" style={{ background: texto }} />
+                </span>
+                <span className="m-barra" style={{ background: acento }} />
+              </span>
+              <span className="tema-nombre"><b>{t.nombre}</b><small>{t.desc}</small></span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

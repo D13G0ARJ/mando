@@ -150,5 +150,14 @@ $('autostart').addEventListener('change', (e) => window.mando.setAutostart(e.tar
 window.mando.on('status', render);
 window.mando.on('fatal', (msg) => { $('fatal').textContent = msg; $('fatal').classList.add('show'); });
 window.mando.status().then(render);
-window.mando.getSettings().then((s) => { $('autostart').checked = s.autostart; $('ver').textContent = 'v' + s.version; });
+window.mando.getSettings().then((s) => {
+  $('autostart').checked = s.autostart; $('ver').textContent = 'v' + s.version;
+  const sel = $('navegador');
+  const opts = [['auto', 'Automático (' + s.navegadorAuto + ')'], ...s.navegadores.map((n) => [n, n])];
+  if (s.navegador !== 'auto' && !s.navegadores.includes(s.navegador)) opts.push([s.navegador, s.navegador + ' (no encontrado)']);
+  sel.innerHTML = '';
+  for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+  sel.value = s.navegador;
+});
+$('navegador').addEventListener('change', (e) => window.mando.setNavegador(e.target.value));
 setInterval(() => last && render(last), 30000);
