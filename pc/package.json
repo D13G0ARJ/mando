@@ -1,0 +1,80 @@
+{
+  "name": "mando-pc",
+  "version": "1.4.1",
+  "description": "Mando: controla YouTube y Crunchyroll del PC desde el teléfono.",
+  "main": "main.js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "author": "D13G0ARJ",
+  "license": "MIT",
+  "productName": "Mando",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "koffi": "^3.4.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.d13g0arj.mando",
+    "productName": "Mando",
+    "copyright": "Copyright © 2026 D13G0ARJ",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/icon.png",
+      "assets/tray*.png",
+      "node_modules/**/*",
+      "!node_modules/koffi/build/koffi/!(win32_x64)/**",
+      "!node_modules/koffi/doc/**",
+      "!node_modules/koffi/src/**",
+      "!node_modules/koffi/vendor/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../extension",
+        "to": "extension",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mando",
+      "artifactName": "Mando-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "asarUnpack": [
+      "node_modules/koffi/build/koffi/win32_x64/*.node"
+    ]
+  }
+}

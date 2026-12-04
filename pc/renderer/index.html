@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Mando</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="titlebar"><img src="../assets/icon.png" alt=""><span>Mando</span><small id="ver"></small></div>
+<main>
+  <div class="banner" id="fatal"></div>
+
+  <section class="hero">
+    <div>
+      <h1 id="heroTitle">Listo en <em id="pcName">este PC</em></h1>
+      <p id="heroSub">Controla YouTube y Crunchyroll desde el sofá.</p>
+    </div>
+    <div class="pills">
+      <span class="pill" id="pillPhone"><span class="dot"></span><span>Teléfono</span></span>
+      <span class="pill" id="pillExt"><span class="dot"></span><span>Navegador</span></span>
+    </div>
+  </section>
+
+  <div class="col">
+    <section class="card">
+      <h2>Reproduciendo</h2>
+      <div id="np"></div>
+    </section>
+
+    <section class="card" id="connectCard">
+      <h2>Conectar un teléfono</h2>
+      <ol class="steps">
+        <li><div>Abre <b>Mando</b> en el teléfono<small>Tiene que estar en la misma red WiFi que este PC.</small></div></li>
+        <li><div>Toca <b id="stepName">este PC</b> en la lista<small>Si no aparece, escribe la dirección de abajo a mano.</small></div></li>
+        <li><div>Escribe el código que aparecerá en la pantalla<small>Solo se hace una vez por teléfono.</small></div></li>
+      </ol>
+      <div class="addr"><span id="addr">—</span><button id="copyAddr" title="Copiar">Copiar</button></div>
+    </section>
+
+    <section class="card" id="extCard">
+      <h2>Extensión del navegador</h2>
+      <p class="lead" id="extLead">Con ella el teléfono ve qué se reproduce y puede saltar intros, cambiar de episodio y adelantar al segundo.</p>
+      <ol class="steps" id="extSteps">
+        <li><div>En Brave abre <code>brave://extensions</code><small>En Chrome es <code>chrome://extensions</code> y en Edge <code>edge://extensions</code>.</small></div></li>
+        <li><div>Activa el <b>Modo de desarrollador</b><small>Es el interruptor de arriba a la derecha.</small></div></li>
+        <li><div>Pulsa <b>Cargar desempaquetada</b> y elige la carpeta de la extensión<small><button class="btn" id="openExt" style="margin-top:8px">Abrir carpeta de la extensión</button></small></div></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>Teléfonos</h2>
+      <div class="list" id="devices"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ajustes</h2>
+      <div class="setting">
+        <label for="name">Nombre del PC<small>Así aparece en el teléfono.</small></label>
+        <input class="field" id="name" maxlength="32">
+      </div>
+      <div class="setting">
+        <label for="autostart">Iniciar con Windows<small>Queda en la bandeja, listo para el control.</small></label>
+        <span class="switch"><input type="checkbox" id="autostart"><span></span></span>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

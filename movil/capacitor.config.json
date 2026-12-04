@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.d13g0arj.mando",
+  "appName": "Mando",
+  "webDir": "dist",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "backgroundColor": "#0b0c0f" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  }
+}

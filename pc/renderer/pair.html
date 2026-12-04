@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Código de Mando</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { background: transparent; }
+  .sheet { position: absolute; inset: 10px; border-radius: 28px; background: rgba(16, 17, 22, 0.97); border: 1px solid var(--line-strong);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px;
+    animation: in 0.35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+  .kicker { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: 0.02em; }
+  h1 { margin: 8px 0 0; font-size: 28px; font-weight: 620; letter-spacing: -0.02em; }
+  .code { display: flex; gap: 16px; margin: 30px 0 26px; }
+  .code span { width: 96px; height: 120px; border-radius: 20px; background: var(--surface-2); border: 1px solid var(--line-strong);
+    display: grid; place-items: center; font: 600 68px var(--mono); color: var(--text); }
+  .foot { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 15px; }
+  .ok { color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="kicker">Mando</div>
+  <h1 id="title">Un teléfono quiere conectarse</h1>
+  <div class="code" id="code"></div>
+  <div class="foot"><span id="hint">Escribe este código en el teléfono · <span id="left"></span></span><button class="btn" id="cancel">Cancelar</button></div>
+</div>
+<script src="pair.js"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Captions, Gauge,
+  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight,
+} from 'lucide-react';
+import { useMando, send } from '../conexion';
+import { toque } from '../nativo';
+
+export function fmt(t) {
+  t = Math.max(0, Math.floor(t || 0));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
+
+// Tiempo estimado entre informes del PC (el video avanza aunque no llegue nada).
+function useTiempo(np) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!np || !np.playing) return;
+    const t = setInterval(() => tick((x) => x + 1), 250);
+    return () => clearInterval(t);
+  }, [np]);
+  if (!np) return 0;
+  if (!np.playing) return np.time;
+  const t = np.time + ((Date.now() - np.recv) / 1000) * (np.rate || 1);
+  return np.duration ? Math.min(t, np.duration) : t;
+}
+
+const SITIOS = {
+  youtube: { nombre: 'YouTube', url: 'https://www.youtube.com/' },
+  crunchyroll: { nombre: 'Crunchyroll', url: 'https://www.crunchyroll.com/' },
+};
+const VELOCIDADES = [1, 1.25, 1.5, 2, 0.75];
+
+const player = (a, v) => { toque(); send({ t: 'player', a, v }); };
+
+export default function Control({ irA }) {
+  const { np, ext, status, queue } = useMando();
+  return (
+    <div className="pantalla control">
+      {np ? <Reproductor np={np} /> : <Vacio ext={ext} online={status === 'online'} irA={irA} />}
+      {np && queue.length > 0 && (
+        <button className="siguiente-cola" onClick={() => { toque(); irA('cola'); }}>
+          <div className="mini" style={{ backgroundImage: queue[0].thumb ? `url("${queue[0].thumb}")` : undefined }} />
+          <div className="grow"><small><ListVideo size={13} />A continuación{queue.length > 1 ? ` · ${queue.length} en cola` : ''}</small><b>{queue[0].title}</b></div>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      <Volumen />
+    </div>
+  );
+}
+
+// Gestos sobre la portada: doble toque a un lado = ±10 s; deslizar = adelantar/retroceder.
+function usePortada(np) {
+  const [aviso, setAviso] = useState(null); // { lado, texto }
+  const g = useRef(null);
+  const ultimoToque = useRef({ t: 0, lado: null });
+  const avisoT = useRef(0);
+  const mostrar = (lado, texto) => { setAviso({ lado, texto, k: Date.now() }); clearTimeout(avisoT.current); avisoT.current = setTimeout(() => setAviso(null), 700); };
+
+  const handlers = {
+    onPointerDown: (e) => { g.current = { x: e.clientX, y: e.clientY, w: e.currentTarget.clientWidth, dx: 0, left: e.clientX - e.currentTarget.getBoundingClientRect().left }; },
+    onPointerMove: (e) => {
+      if (!g.current || np.live || !np.duration) return;
+      g.current.dx = e.clientX - g.current.x;
+      if (Math.abs(g.current.dx) > 24) {
+        const seg = Math.round((g.current.dx / g.current.w) * 120);
+        mostrar(seg < 0 ? 'izq' : 'der', (seg > 0 ? '+' : '−') + Math.abs(seg) + ' s');
+      }
+    },
+    onPointerUp: () => {
+      const s = g.current; g.current = null;
+      if (!s) return;
+      if (Math.abs(s.dx) > 24 && !np.live && np.duration) {
+        const seg = Math.round((s.dx / s.w) * 120);
+        toque(); send({ t: 'player', a: 'seek', v: seg });
+        return;
+      }
+      const lado = s.left < s.w / 2 ? 'izq' : 'der';
+      const ahora = Date.now();
+      if (ahora - ultimoToque.current.t < 320 && ultimoToque.current.lado === lado) {
+        toque(); send({ t: 'player', a: 'seek', v: lado === 'izq' ? -10 : 10 });
+        mostrar(lado, lado === 'izq' ? '−10 s' : '+10 s');
+        ultimoToque.current = { t: 0, lado: null };
+      } else ultimoToque.current = { t: ahora, lado };
+    },
+    onPointerCancel: () => { g.current = null; },
+  };
+  return { handlers, aviso };
+}
+
+function Reproductor({ np }) {
+  const tiempo = useTiempo(np);
+  const [arrastre, setArrastre] = useState(null);
+  const [optimista, setOptimista] = useState(null); // play/pausa inmediato mientras responde el PC
+  useEffect(() => setOptimista(null), [np.playing, np.at]);
+  const playing = optimista ?? np.playing;
+  const sitio = { nombre: np.siteName || SITIOS[np.site]?.nombre || np.site };
+  const { handlers, aviso } = usePortada(np);
+  const mostrado = arrastre ?? tiempo;
+  const pct = np.duration ? (mostrado / np.duration) * 100 : 0;
+  const rate = np.rate || 1;
+
+  return (
+    <>
+      <div className="portada" {...handlers} style={{ backgroundImage: np.artwork ? `url("${np.artwork}")` : undefined }}>
+        {aviso && <span key={aviso.k} className={'portada-aviso ' + aviso.lado}>{aviso.texto}</span>}
+        <span className={'sitio ' + np.site}>{sitio.nombre}</span>
+        {np.ad && <span className="anuncio">Anuncio</span>}
+      </div>
+
+      <div className="info">
+        <h2>{np.title}</h2>
+        {np.subtitle && <p>{np.subtitle}</p>}
+      </div>
+
+      {np.live ? (
+        <div className="envivo"><span className="punto-vivo" />En vivo</div>
+      ) : (
+        <div className="progreso">
+          <input
+            type="range" min="0" max={np.duration || 1} step="1" value={mostrado}
+            style={{ '--pct': pct + '%' }}
+            onChange={(e) => setArrastre(Number(e.target.value))}
+            onPointerUp={(e) => { toque(); send({ t: 'player', a: 'seekTo', v: Number(e.target.value) }); setTimeout(() => setArrastre(null), 600); }}
+            onTouchEnd={(e) => { if (arrastre !== null) { send({ t: 'player', a: 'seekTo', v: arrastre }); setTimeout(() => setArrastre(null), 600); } }}
+            aria-label="Posición"
+          />
+          <div className="tiempos"><span>{fmt(mostrado)}</span><span>-{fmt((np.duration || 0) - mostrado)}</span></div>
+        </div>
+      )}
+
+      <div className="transporte">
+        <button className="t-sec" onClick={() => player('prev')} aria-label="Anterior"><SkipBack size={24} fill="currentColor" /></button>
+        <button className="t-sec" onClick={() => player('seek', -10)} aria-label="Atrás 10 segundos"><RotateCcw size={26} /><i>10</i></button>
+        <button className="t-play" onClick={() => { setOptimista(!playing); player('toggle'); }} aria-label={playing ? 'Pausa' : 'Reproducir'}>
+          {playing ? <Pause size={34} fill="currentColor" strokeWidth={0} /> : <Play size={34} fill="currentColor" strokeWidth={0} style={{ marginLeft: 4 }} />}
+        </button>
+        <button className="t-sec" onClick={() => player('seek', 10)} aria-label="Adelante 10 segundos"><RotateCw size={26} /><i>10</i></button>
+        <button className="t-sec" onClick={() => player('next')} aria-label="Siguiente"><SkipForward size={24} fill="currentColor" /></button>
+      </div>
+
+      {np.skip && (
+        <button className="saltar" onClick={() => player('skip')}><FastForward size={20} fill="currentColor" />{np.skip}</button>
+      )}
+
+      <div className="acciones">
+        <button onClick={() => player('fullscreen')}><Maximize size={20} /><span>Pantalla completa</span></button>
+        {np.site === 'youtube' && (
+          <button className={np.captions ? 'activo' : ''} onClick={() => player('captions')}><Captions size={20} /><span>Subtítulos</span></button>
+        )}
+        <button onClick={() => {
+          const i = VELOCIDADES.indexOf(rate);
+          player('rate', VELOCIDADES[(i + 1) % VELOCIDADES.length]);
+        }}><Gauge size={20} /><span>{rate === 1 ? 'Velocidad' : rate + '×'}</span></button>
+        <button onClick={() => player('seek', 85)}><FastForward size={20} /><span>+85 s</span></button>
+      </div>
+    </>
+  );
+}
+
+function Vacio({ ext, online, irA }) {
+  return (
+    <div className="vacio">
+      <div className="vacio-ico"><MonitorPlay size={30} /></div>
+      <h2>Nada reproduciéndose</h2>
+      {online && !ext ? (
+        <p><Puzzle size={14} style={{ verticalAlign: -2 }} /> Falta la extensión del navegador en el PC. Sin ella solo funcionan pausa, volumen y touchpad.</p>
+      ) : (
+        <p>Abre algo en el PC y aparecerá aquí.</p>
+      )}
+      <div className="atajos">
+        <button className="atajo youtube" onClick={() => { toque(); send({ t: 'open', url: SITIOS.youtube.url }); }}><span>YouTube</span></button>
+        <button className="atajo crunchyroll" onClick={() => { toque(); send({ t: 'open', url: SITIOS.crunchyroll.url }); }}><span>Crunchyroll</span></button>
+      </div>
+      <button className="boton" onClick={() => irA('buscar')}>Buscar en YouTube</button>
+      <div className="transporte mini">
+        <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'prev' }); }} aria-label="Anterior"><SkipBack size={22} /></button>
+        <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'playpause' }); }} aria-label="Play/Pausa"><Play size={22} /></button>
+        <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'next' }); }} aria-label="Siguiente"><SkipForward size={22} /></button>
+      </div>
+    </div>
+  );
+}
+
+function Volumen() {
+  const { volume } = useMando();
+  const [local, setLocal] = useState(null);
+  const ultimo = useRef(0);
+  const nivel = local ?? volume?.level ?? 0;
+  const mudo = !!volume?.muted;
+
+  function mover(v) {
+    setLocal(v);
+    const ahora = Date.now();
+    if (ahora - ultimo.current > 60) { ultimo.current = ahora; send({ t: 'volume', level: v }); }
+  }
+  function soltar() { if (local !== null) send({ t: 'volume', level: local }); setTimeout(() => setLocal(null), 500); }
+
+  if (!volume) return null;
+  return (
+    <div className="volumen">
+      <button className="v-mudo" onClick={() => { toque(); send({ t: 'volume', muted: !mudo }); }} aria-label={mudo ? 'Activar sonido' : 'Silenciar'}>
+        {mudo ? <VolumeX size={20} /> : <Volume2 size={20} />}
+      </button>
+      <button className="v-paso" onClick={() => { toque(); send({ t: 'volume', step: -5 }); }} aria-label="Bajar volumen"><Minus size={18} /></button>
+      <input
+        type="range" min="0" max="100" value={nivel} className={mudo ? 'mudo' : ''}
+        style={{ '--pct': nivel + '%' }}
+        onChange={(e) => mover(Number(e.target.value))}
+        onPointerUp={soltar} onTouchEnd={soltar}
+        aria-label="Volumen"
+      />
+      <button className="v-paso" onClick={() => { toque(); send({ t: 'volume', step: 5 }); }} aria-label="Subir volumen"><Plus size={18} /></button>
+      <span className="v-num">{mudo ? '—' : nivel}</span>
+    </div>
+  );
+}

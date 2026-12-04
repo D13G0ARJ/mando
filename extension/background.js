@@ -1,0 +1,326 @@
+// Mando — puente entre la app del PC (ws://127.0.0.1:8787) y las pestañas con video.
+importScripts('biblioteca.js');
+
+const URL_WS = 'ws://127.0.0.1:8787/ws/ext';
+let ws = null;
+let backoff = 1000;
+let reconnectTimer = null;
+let pingTimer = null;
+
+// tabId -> { frames: Map(frameId -> video), page, updated, lastPlay, site, url, lastNp }
+const tabs = new Map();
+let currentTab = null;
+let lastSent = '';
+let lastSentAt = 0;
+const endedSent = new Set(); // "tabId|url" ya avisados
+
+function setBadge(on) {
+  chrome.action.setBadgeText({ text: on ? '' : '!' });
+  chrome.action.setBadgeBackgroundColor({ color: '#FF7A45' });
+  chrome.storage.session.set({ connected: on }).catch(() => {});
+}
+
+function connect() {
+  clearTimeout(reconnectTimer);
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  try { ws = new WebSocket(URL_WS); } catch { return scheduleReconnect(); }
+  ws.onopen = () => {
+    backoff = 1000;
+    setBadge(true);
+    lastSent = '';
+    pushState(true);
+    clearInterval(pingTimer);
+    // Mantiene vivo el service worker mientras haya conexión.
+    pingTimer = setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"keepalive"}'); }, 20000);
+  };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    onServer(m).catch(() => {});
+  };
+  ws.onclose = () => { clearInterval(pingTimer); setBadge(false); ws = null; scheduleReconnect(); };
+  ws.onerror = () => {};
+}
+function scheduleReconnect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(connect, backoff);
+  backoff = Math.min(backoff * 2, 15000);
+}
+
+chrome.alarms.create('mando-keepalive', { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(() => connect());
+chrome.runtime.onStartup.addListener(connect);
+chrome.runtime.onInstalled.addListener(async () => {
+  connect();
+  // Inyecta el script en las pestañas que ya estaban abiertas.
+  const list = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+  for (const t of list) {
+    chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['content.js'] }).catch(() => {});
+  }
+});
+connect();
+
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+// ---------- Estado de las pestañas ----------
+const SITE_NAMES = {
+  youtube: 'YouTube', crunchyroll: 'Crunchyroll', netflix: 'Netflix', twitch: 'Twitch',
+  disney: 'Disney+', prime: 'Prime Video', max: 'Max', vix: 'ViX', star: 'Star+', web: 'Web',
+};
+function siteOf(url) {
+  try {
+    const h = new URL(url).hostname;
+    if (h.endsWith('youtube.com')) return 'youtube';
+    if (h.endsWith('crunchyroll.com')) return 'crunchyroll';
+    if (h.endsWith('netflix.com')) return 'netflix';
+    if (h.endsWith('twitch.tv')) return 'twitch';
+    if (h.endsWith('disneyplus.com')) return 'disney';
+    if (h.endsWith('primevideo.com') || (h.includes('amazon.') && url.includes('/gp/video'))) return 'prime';
+    if (h.endsWith('max.com') || h.endsWith('hbomax.com')) return 'max';
+    if (h.endsWith('vix.com')) return 'vix';
+    return 'web';
+  } catch { return null; }
+}
+function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
+
+function bestVideo(entry) {
+  let best = null;
+  for (const v of entry.frames.values()) if (!best || v.area > best.area) best = v;
+  return best;
+}
+
+function pickCurrent() {
+  let playing = null, recent = null;
+  for (const [id, e] of tabs) {
+    const v = bestVideo(e);
+    if (!v) continue;
+    if (v.playing && (!playing || e.updated > tabs.get(playing).updated)) playing = id;
+    if (!recent || e.lastPlay > tabs.get(recent).lastPlay) recent = id;
+  }
+  if (playing) return playing;
+  if (currentTab && tabs.has(currentTab) && bestVideo(tabs.get(currentTab))) return currentTab;
+  return recent;
+}
+
+function buildNowPlaying() {
+  currentTab = pickCurrent();
+  if (!currentTab) return null;
+  const e = tabs.get(currentTab);
+  const v = bestVideo(e);
+  const p = e.page || {};
+  const meta = v.meta || {};
+  return {
+    site: e.site,
+    siteName: e.site === 'web' ? hostOf(e.url) : SITE_NAMES[e.site],
+    tabId: currentTab,
+    url: p.url || e.url || '',
+    title: meta.title || p.title || 'Video',
+    subtitle: meta.artist || p.subtitle || '',
+    artwork: p.image || meta.artwork || '',
+    playing: v.playing,
+    time: v.time,
+    duration: v.duration,
+    live: v.live,
+    rate: v.rate,
+    ad: !!(v.ad || p.ad),
+    skip: v.skip || p.skip || null,
+    hasNext: !!(p.hasNext || v.hasNext),
+    hasPrev: !!(p.hasPrev || v.hasPrev),
+    captions: p.captions ?? v.captions ?? null,
+    seriesUrl: p.seriesUrl || null,
+    at: Date.now(),
+  };
+}
+
+function pushState(force) {
+  const np = buildNowPlaying();
+  if (np) { const e = tabs.get(np.tabId); if (e) e.lastNp = np; }
+  const key = np ? JSON.stringify({ ...np, time: Math.round(np.time / 5), at: 0 }) : 'null';
+  const now = Date.now();
+  if (!force && key === lastSent && now - lastSentAt < 4000) return;
+  lastSent = key; lastSentAt = now;
+  send({ t: 'np', np });
+}
+
+function sendEnded(tabId, url) {
+  const k = tabId + '|' + url;
+  if (endedSent.has(k)) return;
+  endedSent.add(k);
+  if (endedSent.size > 50) endedSent.delete(endedSent.values().next().value);
+  if (tabId === currentTab || !currentTab) send({ t: 'ended', url });
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (!msg || !msg.mando) return;
+  // Peticiones de los content scripts que necesitan al service worker.
+  if (msg.type === 'sb') { sponsorSegments(msg.videoId).then(reply); return true; }
+  if (msg.type === 'netflixSeek') {
+    chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, world: 'MAIN', func: netflixSeek, args: [msg.ms, msg.relative] }).catch(() => {});
+    return;
+  }
+  const tab = sender.tab;
+  if (!tab) return;
+  const site = siteOf(tab.url || '');
+  if (!site) return;
+  let e = tabs.get(tab.id);
+  if (!e) { e = { frames: new Map(), page: null, updated: 0, lastPlay: 0, site, url: tab.url }; tabs.set(tab.id, e); }
+  e.site = site; e.url = tab.url;
+  if (msg.type === 'video') {
+    if (msg.video) e.frames.set(sender.frameId, msg.video); else e.frames.delete(sender.frameId);
+    if (msg.video && msg.video.playing) e.lastPlay = Date.now();
+  } else if (msg.type === 'page') {
+    e.page = msg.page;
+  } else if (msg.type === 'ended') {
+    sendEnded(tab.id, tab.url);
+    return;
+  } else if (msg.type === 'skipped') {
+    send({ t: 'skipped', text: msg.text });
+    return;
+  }
+  e.updated = Date.now();
+  pushState(!!msg.important);
+});
+
+chrome.tabs.onRemoved.addListener((id) => { if (tabs.delete(id)) pushState(true); });
+chrome.tabs.onUpdated.addListener((id, info) => {
+  if (!info.url || !tabs.has(id)) return;
+  const e = tabs.get(id);
+  // Cambió de episodio sin que el video "terminara" (p. ej. Crunchyroll al saltar créditos).
+  const np = e.lastNp;
+  if (np && np.duration > 60 && np.time / np.duration > 0.9 && np.url && np.url !== info.url) sendEnded(id, np.url);
+  e.frames.clear(); e.page = null; e.lastNp = null;
+  if (!siteOf(info.url)) tabs.delete(id);
+  pushState(true);
+});
+
+// ---------- Netflix: su reproductor no acepta cambiar currentTime directamente ----------
+function netflixSeek(ms, relative) {
+  try {
+    const vp = window.netflix.appContext.state.playerApp.getAPI().videoPlayer;
+    const p = vp.getVideoPlayerBySessionId(vp.getAllPlayerSessionIds().find((s) => s.startsWith('watch')) || vp.getAllPlayerSessionIds()[0]);
+    p.seek(relative ? p.getCurrentTime() + ms : ms);
+  } catch {}
+}
+
+// ---------- SponsorBlock (consulta por prefijo del hash: no revela qué video ves) ----------
+const sbCache = new Map();
+async function sponsorSegments(videoId) {
+  if (!videoId) return [];
+  if (sbCache.has(videoId)) return sbCache.get(videoId);
+  try {
+    const { settings } = await chrome.storage.local.get('settings');
+    const cats = (settings && settings.sbCategories) || ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro'];
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(videoId))))
+      .map((b) => b.toString(16).padStart(2, '0')).join('');
+    const url = `https://sponsor.ajay.app/api/skipSegments/${hash.slice(0, 4)}?categories=${encodeURIComponent(JSON.stringify(cats))}&actionTypes=${encodeURIComponent('["skip"]')}`;
+    const r = await fetch(url);
+    const list = r.status === 404 ? [] : await r.json();
+    const v = (list.find((x) => x.videoID === videoId) || { segments: [] }).segments.map((s) => ({ start: s.segment[0], end: s.segment[1], category: s.category }));
+    sbCache.set(videoId, v);
+    if (sbCache.size > 200) sbCache.delete(sbCache.keys().next().value);
+    return v;
+  } catch { return []; }
+}
+
+// ---------- Biblioteca ----------
+// Las peticiones se hacen desde una pestaña del propio sitio si existe (sesión garantizada);
+// si no, desde aquí con las cookies del navegador.
+async function fetchVia(siteMatch, url, opts = {}) {
+  const [tab] = await chrome.tabs.query({ url: siteMatch });
+  if (tab) {
+    try {
+      const r = await chrome.tabs.sendMessage(tab.id, { mando: true, cmd: 'fetch', url, opts }, { frameId: 0 });
+      if (r && !r.error) return r.data;
+    } catch {}
+  }
+  const res = await fetch(url, { credentials: 'include', method: opts.method || 'GET', headers: opts.headers, body: opts.body });
+  return opts.text ? res.text() : res.json();
+}
+const ytFetch = (url) => fetchVia('*://www.youtube.com/*', url, { text: true });
+const crFetch = (url, opts = {}) => fetchVia('*://www.crunchyroll.com/*', url, opts);
+
+async function library(kind, arg) {
+  if (YT_FEEDS[kind]) {
+    const r = ytParse(await ytFetch(YT_FEEDS[kind].url));
+    if (r.loggedOut) return { items: [], error: 'login' };
+    return { items: r.items, title: YT_FEEDS[kind].title };
+  }
+  if (kind === 'yt.playlist') {
+    const r = ytParse(await ytFetch('https://www.youtube.com/playlist?list=' + encodeURIComponent(arg)));
+    return { items: r.items.filter((x) => x.kind === 'video'), title: r.title || 'Lista' };
+  }
+  if (kind === 'yt.related') {
+    const np = currentTab && tabs.get(currentTab)?.lastNp;
+    const id = arg || (np && np.site === 'youtube' && new URL(np.url).searchParams.get('v'));
+    if (!id) return { items: [], error: 'novideo' };
+    const r = ytParse(await ytFetch('https://www.youtube.com/watch?v=' + id), { related: true });
+    return { items: r.items.filter((x) => x.kind === 'video'), title: 'Relacionados' };
+  }
+  try {
+    if (kind === 'cr.continue') return await crContinue(crFetch);
+    if (kind === 'cr.watchlist') return await crWatchlist(crFetch);
+    if (kind === 'cr.episodes') {
+      let { seriesId, seasonId } = arg || {};
+      if (!seriesId) {
+        const np = currentTab && tabs.get(currentTab)?.lastNp;
+        const ep = np && np.site === 'crunchyroll' && (np.url.match(/\/watch\/([A-Z0-9]+)/i) || [])[1];
+        if (!ep) return { items: [], error: 'novideo' };
+        ({ seriesId, seasonId } = await crSeriesOfEpisode(crFetch, ep));
+      }
+      return await crEpisodes(crFetch, seriesId, seasonId);
+    }
+  } catch (e) {
+    crAuth = null;
+    return { items: [], error: String(e.message || e).includes('login') ? 'login' : 'crunchyroll' };
+  }
+  return { items: [], error: 'kind' };
+}
+
+// ---------- Órdenes desde el PC ----------
+async function focusTab(tabId) {
+  const t = await chrome.tabs.get(tabId);
+  await chrome.windows.update(t.windowId, { focused: true });
+  await chrome.tabs.update(tabId, { active: true });
+}
+
+async function onServer(m) {
+  if (m.t === 'settings') {
+    await chrome.storage.local.set({ settings: m.settings });
+  } else if (m.t === 'cmd') {
+    const id = currentTab || pickCurrent();
+    if (!id) return;
+    chrome.tabs.sendMessage(id, { mando: true, cmd: m.a, v: m.v }).catch(() => {});
+    setTimeout(() => pushState(true), 400);
+  } else if (m.t === 'focus') {
+    const id = currentTab || pickCurrent();
+    if (!id) return;
+    await focusTab(id).catch(() => {});
+    chrome.tabs.sendMessage(id, { mando: true, cmd: 'focusPlayer' }).catch(() => {});
+  } else if (m.t === 'lib') {
+    let r;
+    try { r = await library(m.kind, m.arg); } catch (e) { r = { items: [], error: 'fail' }; }
+    send({ t: 'lib.result', id: m.id, ...r });
+  } else if (m.t === 'open') {
+    const site = siteOf(m.url);
+    let target = null;
+    if (site && site !== 'web') {
+      if (currentTab && tabs.get(currentTab)?.site === site) target = currentTab;
+      else {
+        const host = new URL(m.url).hostname.split('.').slice(-2).join('.');
+        const list = await chrome.tabs.query({ url: `*://*.${host}/*` });
+        target = list.length ? list[list.length - 1].id : null;
+      }
+    }
+    if (target) {
+      await chrome.tabs.update(target, { url: m.url, active: true });
+      await focusTab(target).catch(() => {});
+    } else {
+      const wins = await chrome.windows.getAll({ windowTypes: ['normal'] });
+      if (wins.length) {
+        const t = await chrome.tabs.create({ url: m.url, active: true, windowId: wins[0].id });
+        await focusTab(t.id).catch(() => {});
+      } else {
+        await chrome.windows.create({ url: m.url, focused: true, state: 'maximized' });
+      }
+    }
+  }
+}

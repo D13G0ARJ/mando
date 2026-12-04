@@ -1,0 +1,77 @@
+// Puente con el plugin nativo de Android (MandoPlugin.java). En el navegador usa respaldos inofensivos.
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+
+const Mando = registerPlugin('Mando');
+export const nativo = Capacitor.isNativePlatform();
+
+export async function descubrir(ms = 1600) {
+  if (!nativo) return [];
+  try { return (await Mando.discover({ timeout: ms })).pcs || []; } catch { return []; }
+}
+
+export async function nombreDispositivo() {
+  if (!nativo) return 'Navegador';
+  try { return (await Mando.deviceName()).name || 'Teléfono'; } catch { return 'Teléfono'; }
+}
+
+export async function teclasVolumen(activo) {
+  if (!nativo) return;
+  try { await Mando.setVolumeKeys({ enabled: !!activo }); } catch {}
+}
+
+export function alPulsarVolumen(cb) {
+  if (!nativo) return () => {};
+  const h = Mando.addListener('volumeKey', (e) => cb(e.dir));
+  return () => { h.then((x) => x.remove()); };
+}
+
+export async function pantallaEncendida(on) {
+  if (!nativo) return;
+  try { await Mando.keepAwake({ on: !!on }); } catch {}
+}
+
+let vibrar = localStorage.getItem('mando.vibrar') !== '0';
+export function setVibrar(v) { vibrar = v; localStorage.setItem('mando.vibrar', v ? '1' : '0'); }
+export function getVibrar() { return vibrar; }
+
+export function toque(fuerte = false) {
+  if (!vibrar) return;
+  if (nativo) Haptics.impact({ style: fuerte ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {});
+  else if (navigator.vibrate) navigator.vibrate(fuerte ? 18 : 8);
+}
+
+// ---------- Compartir → Mando ----------
+export async function compartidoPendiente() {
+  if (!nativo) return null;
+  try { const r = await Mando.getPendingShare(); return r.text ? r : null; } catch { return null; }
+}
+export function alCompartir(cb) {
+  if (!nativo) return () => {};
+  const h = Mando.addListener('share', (e) => cb(e));
+  return () => { h.then((x) => x.remove()); };
+}
+
+// ---------- Controles en notificación / pantalla de bloqueo ----------
+export async function servicioControles(pc, activo, volumeKeys) {
+  if (!nativo) return;
+  try {
+    if (activo && pc) await Mando.startService({ host: pc.host, port: pc.port || 8787, token: pc.token, name: pc.name, volumeKeys: !!volumeKeys });
+    else await Mando.stopService();
+  } catch {}
+}
+
+// ---------- Voz ----------
+export async function dictar() {
+  if (!nativo) return null;
+  try { return (await Mando.voice({ prompt: '¿Qué quieres ver?' })).text || null; } catch { return null; }
+}
+
+// ---------- Wake-on-LAN ----------
+export async function encenderPc(wake) {
+  if (!nativo || !wake || !wake.length) return false;
+  try {
+    for (const w of wake) await Mando.wake({ mac: w.mac, broadcast: w.broadcast });
+    return true;
+  } catch { return false; }
+}

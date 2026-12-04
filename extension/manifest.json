@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Mando",
+  "version": "1.4.1",
+  "description": "Conecta el navegador con la app Mando para controlar YouTube, Crunchyroll y cualquier video desde el teléfono.",
+  "permissions": ["tabs", "alarms", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://127.0.0.1/*", "*://localhost/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Mando",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

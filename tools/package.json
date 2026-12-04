@@ -1,0 +1,16 @@
+{
+  "name": "mando-tools",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "icons": "node iconos.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}
