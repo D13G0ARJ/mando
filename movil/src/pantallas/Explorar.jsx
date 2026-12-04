@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Search, X, Clock, ArrowUpLeft, Mic, ArrowLeft, Rss, Clock3, History, ThumbsUp, ListVideo,
-  Sparkles, Bookmark, Clapperboard, PlayCircle, ListPlus, Home, RefreshCw, ChevronRight,
+  Sparkles, Clapperboard, ListPlus, Home, RefreshCw, ChevronRight, Tv,
 } from 'lucide-react';
 import { request, send, useMando, enCola, toast } from '../conexion';
 import { toque, dictar, nativo } from '../nativo';
-import { FilaVideo, HojaCola } from '../componentes';
+import { FilaVideo, HojaCola, maraton } from '../componentes';
 
 const RECIENTES = 'mando.recientes';
 const leerRecientes = () => { try { return JSON.parse(localStorage.getItem(RECIENTES)) || []; } catch { return []; } };
@@ -328,9 +328,14 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
         </div>
       )}
 
-      {videos.length > 1 && !error && (
+      {videos.length > 1 && !error && (vista.kind === 'cr.episodes' ? (
+        <div className="botones-lista">
+          <button className="boton primario sutil" onClick={() => { toque(true); maraton(videos); }}><Tv size={16} />Maratón de la temporada</button>
+          <button className="boton sutil" onClick={todoACola}><ListPlus size={16} />A la cola</button>
+        </div>
+      ) : (
         <button className="boton sutil todo-cola" onClick={todoACola}><ListPlus size={16} />Añadir los {videos.length} a la cola</button>
-      )}
+      ))}
 
       <div className="resultados">
         {!datos && !error && <Esqueleto />}
@@ -338,7 +343,11 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
         {datos && !error && items.length === 0 && <p className="muted centro">No hay nada aquí todavía.</p>}
         {items.map((v) => (
           <FilaVideo key={v.kind + v.id} v={v} onClick={() => tocar(v)}
-            onMas={v.kind === 'video' ? () => { toque(); setHoja(v); } : undefined} />
+            onMas={v.kind === 'video' ? () => {
+              toque();
+              const i = videos.indexOf(v);
+              setHoja(vista.kind === 'cr.episodes' ? { ...v, siguientes: videos.slice(i + 1) } : v);
+            } : undefined} />
         ))}
       </div>
     </>

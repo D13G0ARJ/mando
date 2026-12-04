@@ -234,6 +234,7 @@
       duration: Number.isFinite(v.duration) ? v.duration : 0,
       live,
       rate: v.playbackRate,
+      muted: v.muted || v.volume === 0,
       meta: mediaMeta(),
       skip: skip ? skip.label : null,
       hasNext: !IS_TOP && SITE === 'crunchyroll' ? !!findNext() : false,
@@ -412,6 +413,53 @@
     }
   }
 
+  // ---------- Audio y subtítulos en Crunchyroll (menú "Opciones de idioma de audio y subtítulos") ----------
+  const AUDIO_RE = /audio/i;
+  const SUBS_RE = /subt[ií]tulo|subtitle|legenda|cc/i;
+  function trackMenus() {
+    const menus = [...document.querySelectorAll('[role="menu"]')].filter((m) => shown(m) && m.querySelector('[role="menuitemradio"]'));
+    const pick = (re) => menus.find((m) => re.test(m.getAttribute('aria-label') || '')) || menus.find((m) => re.test(label(m.querySelector('[role="separator"]') || m)));
+    const audio = pick(AUDIO_RE), subs = pick(SUBS_RE);
+    return audio || subs ? { audio, subs: subs !== audio ? subs : null } : null;
+  }
+  const radiosDe = (m) => (m ? [...m.querySelectorAll('[role="menuitemradio"]')].filter(shown) : []);
+  let tracksBusy = false;
+  async function crTracks(target) {
+    const v = findVideo()?.v;
+    if (!v || tracksBusy) return;
+    tracksBusy = true;
+    let btn = null, abierto = false;
+    const findBtn = () => document.querySelector('[data-testid="track-selection-button"]') ||
+      [...document.querySelectorAll('button[aria-label]')].find((b) => /audio/i.test(b.getAttribute('aria-label')) && shown(b));
+    try {
+      let menus = trackMenus();
+      if (!menus) {
+        wakeControls(v);
+        btn = await waitFor(findBtn, 1500);
+        if (!btn) { post({ type: 'skipped', text: 'Este video no tiene opciones de idioma' }); return; }
+        click(btn); abierto = true;
+        menus = await waitFor(trackMenus, 1500);
+      }
+      if (!menus) { post({ type: 'skipped', text: 'No encontré el menú de idiomas' }); return; }
+      if (target && target.valor) {
+        const r = radiosDe(target.tipo === 'subs' ? menus.subs : menus.audio).find((x) => label(x) === target.valor);
+        if (r) {
+          click(r);
+          post({ type: 'skipped', text: (target.tipo === 'subs' ? 'Subtítulos: ' : 'Audio: ') + target.valor });
+          await sleep(900);
+          menus = trackMenus() || menus;
+        }
+      }
+      const leer = (m) => radiosDe(m).map((x) => ({ id: label(x), label: label(x), on: x.getAttribute('aria-checked') === 'true' }));
+      post({ type: 'crTracks', audio: leer(menus.audio), subs: leer(menus.subs) });
+    } catch (e) {
+      console.warn('Mando idiomas', e);
+    } finally {
+      tracksBusy = false;
+      if (abierto) setTimeout(() => { if (trackMenus()) { const b = findBtn(); if (b) click(b); } }, 300);
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (!msg || !msg.mando) return;
     if (msg.cmd === 'fetch') {
@@ -445,6 +493,7 @@
         else if (IS_TOP && v) seek(v, 0, false);
         break;
       }
+      case 'crTracks': if (SITE === 'crunchyroll' && v) crTracks(msg.v); break;
       case 'crQuality': if (SITE === 'crunchyroll' && v) crQuality(msg.v); break;
       case 'captions': if (SITE === 'youtube') click(document.querySelector('#movie_player .ytp-subtitles-button')); break;
       case 'focusPlayer':

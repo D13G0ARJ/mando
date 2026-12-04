@@ -33,6 +33,13 @@ export default function Mas() {
             <button className="al-terminar" onClick={() => { toque(true); send({ t: 'power', a: accion, minutes: 'end' }); }}>
               <Clapperboard size={18} /><span><b>Al terminar lo que estoy viendo</b><small>Ideal para dormirse con un episodio</small></span>
             </button>
+            <div className="episodios">
+              {[2, 3, 4].map((n) => (
+                <button key={n} onClick={() => { toque(true); send({ t: 'power', a: accion, minutes: 'ep' + n }); }}>
+                  Después de <b>{n}</b> episodios
+                </button>
+              ))}
+            </div>
             <div className="minutos">
               {MINUTOS.map((m) => (
                 <button key={m} onClick={() => { toque(true); send({ t: 'power', a: accion, minutes: m }); }}>
@@ -47,7 +54,7 @@ export default function Mas() {
 
       <section className="tarjeta">
         <h3><Zap size={16} />Reproducción</h3>
-        <Interruptor titulo="Saltar intros automáticamente" detalle="Crunchyroll, Netflix y Disney+: pulsa “Saltar intro” por ti" valor={settings.autoSkip} cambiar={(v) => ajustar('autoSkip', v)} />
+        <Interruptor titulo="Saltar intros y créditos" detalle="Crunchyroll, Netflix y Disney+: pulsa “Saltar intro” y “Saltar créditos” por ti" valor={settings.autoSkip} cambiar={(v) => ajustar('autoSkip', v)} />
         <Interruptor titulo="Saltar patrocinios en YouTube" detalle="Con SponsorBlock: patrocinios, autopromoción y “suscríbete”" valor={settings.sponsorBlock} cambiar={(v) => ajustar('sponsorBlock', v)} />
       </section>
 
@@ -142,6 +149,14 @@ function Cuenta({ timer }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const verbo = timer.action === 'sleep' ? 'Se suspende' : 'Se apaga';
+  if (timer.episodes) {
+    return (
+      <div className="cuenta">
+        <div><div className="reloj pequeno">{timer.episodes === 1 ? 'Último episodio' : `${timer.episodes} episodios`}</div><small>{verbo} al terminar {timer.episodes === 1 ? 'el actual' : 'el último'}</small></div>
+        <button className="boton sutil" onClick={() => { toque(); send({ t: 'power', a: 'cancel' }); }}><X size={16} />Cancelar</button>
+      </div>
+    );
+  }
   if (timer.atEnd) {
     return (
       <div className="cuenta">

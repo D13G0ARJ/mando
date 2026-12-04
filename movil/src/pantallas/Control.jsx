@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Captions, Gauge,
-  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles,
+  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles, Languages,
 } from 'lucide-react';
 import { useMando, send } from '../conexion';
 import { toque } from '../nativo';
@@ -119,6 +119,7 @@ function Reproductor({ np }) {
   const pct = np.duration ? (mostrado / np.duration) * 100 : 0;
   const rate = np.rate || 1;
   const [hojaCalidad, setHojaCalidad] = useState(false);
+  const [hojaIdioma, setHojaIdioma] = useState(false);
   const q = np.quality;
 
   return (
@@ -178,10 +179,58 @@ function Reproductor({ np }) {
             <Settings2 size={20} /><span>{q.auto !== false && q.pref !== 'auto' ? (q.list.find((x) => x.id === q.pref)?.label || q.pref) : 'Calidad'}</span>
           </button>
         )}
+        {np.site === 'crunchyroll' && (
+          <button onClick={() => { toque(); setHojaIdioma(true); }}><Languages size={20} /><span>Idioma</span></button>
+        )}
         <button onClick={() => player('seek', 85)}><FastForward size={20} /><span>+85 s</span></button>
       </div>
+      {hojaIdioma && <HojaIdioma tracks={np.tracks} cerrar={() => setHojaIdioma(false)} />}
       {hojaCalidad && q && <HojaCalidad q={q} sitio={sitio.nombre} cerrar={() => setHojaCalidad(false)} />}
     </>
+  );
+}
+
+// Audio y subtítulos de Crunchyroll: al abrir se leen del reproductor (su menú se abre un instante en la TV).
+function HojaIdioma({ tracks, cerrar }) {
+  const [esperando, setEsperando] = useState(true);
+  useEffect(() => {
+    send({ t: 'player', a: 'crTracks' });
+    const t = setTimeout(() => setEsperando(false), 4000);
+    const f = (e) => { if (e.key === 'Escape') cerrar(); };
+    window.addEventListener('keydown', f);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', f); };
+  }, []);
+  const audio = tracks?.audio || [], subs = tracks?.subs || [];
+  useEffect(() => { if (audio.length) setEsperando(false); }, [audio.length]);
+  const elegir = (tipo, valor) => {
+    toque(true);
+    send({ t: 'player', a: 'crTracks', v: { tipo, valor } });
+    // Cambiar el audio carga otra versión del episodio: se vuelven a leer las opciones.
+    if (tipo === 'audio') setTimeout(() => send({ t: 'player', a: 'crTracks' }), 3500);
+  };
+  const lista = (tipo, items) => items.map((x) => (
+    <button key={tipo + x.id} className={'hoja-op calidad' + (x.on ? ' sel' : '')} onClick={() => elegir(tipo, x.id)}>
+      <span className="grow">{x.label}</span>{x.on && <Check size={20} />}
+    </button>
+  ));
+  return (
+    <div className="velo" onClick={cerrar}>
+      <div className="hoja hoja-act" onClick={(e) => e.stopPropagation()}>
+        <div className="hoja-cab">
+          <div className="grow"><b>Audio y subtítulos</b><small>Los subtítulos dependen del audio elegido</small></div>
+          <button className="hoja-x" onClick={cerrar} aria-label="Cerrar"><X size={20} /></button>
+        </div>
+        {!audio.length ? (
+          <p className="act-texto" style={{ padding: '8px 14px' }}>{esperando ? 'Leyendo las opciones del reproductor…' : 'No se pudieron leer los idiomas. Comprueba que el episodio esté abierto en el PC.'}</p>
+        ) : (
+          <>
+            <h4 className="hoja-sec">Audio</h4>
+            {lista('audio', audio)}
+            {subs.length > 0 && <><h4 className="hoja-sec">Subtítulos</h4>{lista('subs', subs)}</>}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

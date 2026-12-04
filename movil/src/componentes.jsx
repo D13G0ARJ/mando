@@ -1,8 +1,14 @@
 // Piezas compartidas: hoja de acciones para la cola y miniaturas de video.
 import { useEffect, useState } from 'react';
-import { Play, ListStart, ListEnd, X } from 'lucide-react';
+import { Play, ListStart, ListEnd, X, Tv } from 'lucide-react';
 import { send, enCola } from './conexion';
 import { toque } from './nativo';
+
+// Maratón: el primero empieza ya y los demás quedan en la cola, en orden.
+export function maraton(lista) {
+  const items = lista.map(({ url, title, channel, thumb, duration }) => ({ url, title, channel, thumb, duration }));
+  send({ t: 'marathon', items });
+}
 
 // Hoja inferior para decidir qué hacer con un video.
 export function HojaCola({ item, cerrar, alReproducir }) {
@@ -30,6 +36,11 @@ export function HojaCola({ item, cerrar, alReproducir }) {
           <button className="hoja-x" onClick={cerrar} aria-label="Cerrar"><X size={20} /></button>
         </div>
         <button className="hoja-op" onClick={() => hacer('now')}><Play size={20} /><span>Reproducir ahora</span></button>
+        {item.siguientes?.length > 0 && (
+          <button className="hoja-op" onClick={() => { toque(true); maraton([item, ...item.siguientes]); alReproducir?.(); cerrar(); }}>
+            <Tv size={20} /><span>Maratón desde aquí<small className="hoja-sub">Este y los {item.siguientes.length} siguientes, uno tras otro</small></span>
+          </button>
+        )}
         <button className="hoja-op" onClick={() => hacer('next')}><ListStart size={20} /><span>Reproducir a continuación</span></button>
         <button className="hoja-op" onClick={() => hacer('end')}><ListEnd size={20} /><span>Añadir al final de la cola</span></button>
       </div>

@@ -94,7 +94,8 @@ function pickCurrent() {
   for (const [id, e] of tabs) {
     const v = bestVideo(e);
     if (!v) continue;
-    if (v.playing && (!playing || e.updated > tabs.get(playing).updated)) playing = id;
+    // Si hay varios sonando, manda el último que empezó (no el último que informó: eso hacía saltar el control).
+    if (v.playing && (!playing || (e.startedAt || 0) > (tabs.get(playing).startedAt || 0))) playing = id;
     if (!recent || e.lastPlay > tabs.get(recent).lastPlay) recent = id;
   }
   if (playing) return playing;
@@ -128,6 +129,7 @@ function buildNowPlaying() {
     hasPrev: !!(p.hasPrev || v.hasPrev),
     captions: p.captions ?? v.captions ?? null,
     quality: qualityOf(e),
+    tracks: e.site === 'crunchyroll' ? (e.crTracks || { audio: [], subs: [] }) : null,
     seriesUrl: p.seriesUrl || null,
     at: Date.now(),
   };
@@ -143,12 +145,25 @@ function pushState(force) {
   send({ t: 'np', np });
 }
 
-function sendEnded(tabId, url) {
+// to = adónde pasó la pestaña sola (p. ej. la reproducción automática de Crunchyroll).
+function sendEnded(tabId, url, to) {
   const k = tabId + '|' + url;
   if (endedSent.has(k)) return;
   endedSent.add(k);
   if (endedSent.size > 50) endedSent.delete(endedSent.values().next().value);
-  if (tabId === currentTab || !currentTab) send({ t: 'ended', url });
+  if (tabId === currentTab || !currentTab) send({ t: 'ended', url, to: to || null });
+}
+
+// Solo un video a la vez: al empezar uno, se pausan los demás.
+function pauseOthers(tabId) {
+  for (const [id, t] of tabs) {
+    if (id === tabId) continue;
+    const v = bestVideo(t);
+    if (v && v.playing) {
+      chrome.tabs.sendMessage(id, { mando: true, cmd: 'pause' }).catch(() => {});
+      v.playing = false;
+    }
+  }
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -167,12 +182,25 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!e) { e = { frames: new Map(), page: null, updated: 0, lastPlay: 0, site, url: tab.url }; tabs.set(tab.id, e); }
   e.site = site; e.url = tab.url;
   if (msg.type === 'video') {
+    const antes = e.frames.get(sender.frameId);
     if (msg.video) e.frames.set(sender.frameId, msg.video); else e.frames.delete(sender.frameId);
-    if (msg.video && msg.video.playing) e.lastPlay = Date.now();
+    if (msg.video && msg.video.playing) {
+      e.lastPlay = Date.now();
+      if (!antes || !antes.playing) {
+        e.startedAt = Date.now();
+        // En webs genéricas, un video mudo (vista previa, fondo animado) no le quita el turno a nadie.
+        // YouTube y compañía a veces arrancan "mudos" un instante, así que ahí siempre cuenta.
+        if (site !== 'web' || !msg.video.muted) pauseOthers(tab.id);
+      }
+    }
   } else if (msg.type === 'page') {
     e.page = msg.page;
   } else if (msg.type === 'ended') {
     sendEnded(tab.id, tab.url);
+    return;
+  } else if (msg.type === 'crTracks') {
+    e.crTracks = { audio: msg.audio || [], subs: msg.subs || [] };
+    pushState(true);
     return;
   } else if (msg.type === 'crQuality') {
     e.crQ = { list: msg.list, cur: msg.cur };
@@ -193,8 +221,8 @@ chrome.tabs.onUpdated.addListener((id, info) => {
   const e = tabs.get(id);
   // Cambió de episodio sin que el video "terminara" (p. ej. Crunchyroll al saltar créditos).
   const np = e.lastNp;
-  if (np && np.duration > 60 && np.time / np.duration > 0.9 && np.url && np.url !== info.url) sendEnded(id, np.url);
-  e.frames.clear(); e.page = null; e.lastNp = null; e.quality = null; e.crQ = null;
+  if (np && np.duration > 60 && np.time / np.duration > 0.9 && np.url && np.url !== info.url) sendEnded(id, np.url, info.url);
+  e.frames.clear(); e.page = null; e.lastNp = null; e.quality = null; e.crQ = null; e.crTracks = null;
   if (!siteOf(info.url)) tabs.delete(id);
   pushState(true);
 });

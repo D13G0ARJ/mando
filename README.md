@@ -28,13 +28,13 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 | **Quality** | Pick the video quality from the phone. On YouTube (1080p, 720p…) your choice is remembered and applied to the next videos. On Crunchyroll: *Highest available*, *Moderate* or *Data saver*. |
 | **Queue** | Add videos from search, from your library or from the Android share sheet (*Share → Ver en la TV* in the YouTube app). Play now, play next or add to the end. Drag to reorder. The next video starts automatically when the current one ends. |
 | **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. |
-| **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. |
+| **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. **Marathon mode** plays a whole season (or from the episode you pick) back to back. Switch **audio and subtitles** (Japanese, Latin American dub…) from the phone. |
 | **Updates** | The PC and the phone tell you when a new version is out and what to do. The extension reloads with one tap from the phone. |
-| **Skips** | Automatically presses *Skip intro* on Crunchyroll, Netflix and Disney+. Skips sponsors on YouTube with [SponsorBlock](https://sponsor.ajay.app). |
+| **Skips** | Automatically presses *Skip intro* and *Skip credits* on Crunchyroll, Netflix and Disney+. Skips sponsors on YouTube with [SponsorBlock](https://sponsor.ajay.app). |
 | **Volume** | PC volume slider and mute. The phone's **volume buttons control the PC, even with the phone locked**. Switch the audio output (TV, speakers, headphones) from the phone. |
 | **Lock screen** | Media notification with artwork, play/pause, ±10 s and next, so you never need to open the app. |
 | **Touchpad** | Mouse with tap, two-finger right click and scroll, press-and-hold to drag, a keyboard that types on the PC, and an optional live preview of the PC screen. |
-| **Power** | Sleep timer (15 min to 2 h, or **"when this video ends"**), sleep, shut down, turn off the monitor. Wake the PC with **Wake-on-LAN**. |
+| **Power** | Sleep timer (15 min to 2 h, **"when this video ends"** or **"after 2, 3 or 4 episodes"**), sleep, shut down, turn off the monitor. Wake the PC with **Wake-on-LAN**. |
 | **Zero setup networking** | The phone finds the PC on the LAN by itself. You pair once with a 4-digit code and it reconnects automatically, even if the PC's IP changes. |
 
 ## Screenshots

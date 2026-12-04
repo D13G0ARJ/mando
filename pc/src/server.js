@@ -314,8 +314,13 @@ class MandoServer extends EventEmitter {
   }
 
   // El video actual terminó: primero el temporizador, luego la cola.
-  onEnded() {
-    if (this.timer && this.timer.atEnd) {
+  onEnded(m = {}) {
+    const t = this.timer;
+    if (t && t.episodes > 1) {
+      t.episodes--;
+      this.broadcast({ t: 'timer', timer: this.timerState() });
+      this.changed();
+    } else if (t && (t.atEnd || t.episodes === 1)) {
       const action = this.timer.action;
       this.timer = null;
       this.broadcast({ t: 'timer', timer: null });
@@ -324,11 +329,28 @@ class MandoServer extends EventEmitter {
       setTimeout(() => (action === 'sleep' ? win.sleep() : win.shutdown()), 2500);
       return;
     }
+    const first = this.queue.items[0];
+    // Crunchyroll ya pasó solo a ese episodio (reproducción automática): no se vuelve a abrir.
+    if (first && m.to && Queue.normalize(m.to)?.key === first.key) {
+      this.queue.shift();
+      this.broadcast({ t: 'toast', text: 'Sigue: ' + first.title });
+      return;
+    }
     const next = this.queue.shift();
     if (next) {
       this.open(next.url);
       this.broadcast({ t: 'toast', text: 'Sigue: ' + next.title });
     }
+  }
+
+  // Maratón: el primero empieza ya y el resto va al principio de la cola, en orden.
+  async marathon(list) {
+    const its = (await Promise.all((Array.isArray(list) ? list : []).slice(0, 300).map((x) => this.queue.resolve(x)))).filter(Boolean);
+    if (!its.length) return;
+    const [first, ...rest] = its;
+    if (rest.length) this.queue.prepend(rest);
+    this.open(first.url);
+    this.broadcast({ t: 'toast', text: rest.length ? `Maratón: ${its.length} episodios seguidos` : 'Reproduciendo' });
   }
 
   toExt(obj) {
@@ -372,6 +394,7 @@ class MandoServer extends EventEmitter {
 
       // Cola
       case 'queue.add': return this.queueAdd(m.item || { url: m.url }, m.mode);
+      case 'marathon': return this.marathon(m.items);
       case 'queue.remove': return this.queue.remove(m.qid);
       case 'queue.move': return this.queue.move(m.qid, m.to);
       case 'queue.clear': return this.queue.clear();
@@ -468,6 +491,7 @@ class MandoServer extends EventEmitter {
   // ---------- Energía ----------
   timerState() {
     if (!this.timer) return null;
+    if (this.timer.episodes) return { action: this.timer.action, episodes: this.timer.episodes };
     return this.timer.atEnd ? { action: this.timer.action, atEnd: true } : { action: this.timer.action, at: this.timer.at };
   }
   power(a, minutes) {
@@ -477,6 +501,9 @@ class MandoServer extends EventEmitter {
       if (this.timer && this.timer.handle) clearTimeout(this.timer.handle);
       if (minutes === 'end') {
         this.timer = { action: a, atEnd: true };
+      } else if (/^ep\d+$/.test(String(minutes))) {
+        // Después de N episodios (o videos) contando el actual.
+        this.timer = { action: a, episodes: Math.max(1, Math.min(20, parseInt(String(minutes).slice(2), 10))) };
       } else {
         const mins = Math.max(0, Math.min(600, Number(minutes) || 0));
         const run = () => {

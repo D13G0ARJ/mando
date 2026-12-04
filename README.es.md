@@ -28,13 +28,13 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 | **Calidad** | Elige la calidad del video desde el teléfono. En YouTube (1080p, 720p…), la elegida se recuerda y se aplica sola a los videos siguientes. En Crunchyroll: *Más alta disponible*, *Moderada* o *Ahorro de datos*. |
 | **Cola** | Añade videos desde la búsqueda, tu biblioteca o el menú Compartir de Android (*Compartir → Ver en la TV* en la app de YouTube). Reproducir ahora, a continuación o al final. Arrastra para reordenar. Cuando termina un video, empieza el siguiente solo. |
 | **Explorar** | Búsqueda en YouTube con sugerencias, búsquedas recientes y voz. Tus **Suscripciones, Ver más tarde, Historial, Me gusta y Listas**, más videos relacionados. |
-| **Anime** | Un modo Crunchyroll propio: **busca anime**, *Seguir viendo* (con progreso), *Mi lista*, **la temporada actual, Populares y Recién añadidos** con pósters. Toca una serie para ver sus temporadas y episodios; mientras ves un anime, **Episodios de la serie** te deja saltar a cualquier capítulo. |
+| **Anime** | Un modo Crunchyroll propio: **busca anime**, *Seguir viendo* (con progreso), *Mi lista*, **la temporada actual, Populares y Recién añadidos** con pósters. Toca una serie para ver sus temporadas y episodios; mientras ves un anime, **Episodios de la serie** te deja saltar a cualquier capítulo. **Modo maratón**: una temporada entera (o desde el episodio que elijas) seguida, sin tocar nada. **Audio y subtítulos** (japonés, doblaje latino…) desde el teléfono. |
 | **Actualizaciones** | El PC y el teléfono avisan cuando sale una versión nueva y explican qué hacer. La extensión se recarga con un botón desde el teléfono. |
-| **Saltos** | Pulsa *Saltar intro* por ti en Crunchyroll, Netflix y Disney+. Salta patrocinios en YouTube con [SponsorBlock](https://sponsor.ajay.app). |
+| **Saltos** | Pulsa *Saltar intro* y *Saltar créditos* por ti en Crunchyroll, Netflix y Disney+. Salta patrocinios en YouTube con [SponsorBlock](https://sponsor.ajay.app). |
 | **Volumen** | Volumen y silencio del PC. Los **botones de volumen del teléfono controlan el PC, incluso con el teléfono bloqueado**. Cambia la salida de sonido (TV, altavoces, audífonos) desde el teléfono. |
 | **Pantalla de bloqueo** | Notificación multimedia con portada, play/pausa, ±10 s y siguiente, sin abrir la app. |
 | **Touchpad** | Ratón con toque, clic derecho y desplazamiento con dos dedos, mantener para arrastrar, teclado que escribe en el PC y vista previa en vivo de la pantalla. |
-| **Energía** | Temporizador (de 15 min a 2 h, o **"al terminar lo que estoy viendo"**), suspender, apagar y apagar el monitor. Enciende el PC con **Wake-on-LAN**. |
+| **Energía** | Temporizador (de 15 min a 2 h, **"al terminar lo que estoy viendo"** o **"después de 2, 3 o 4 episodios"**), suspender, apagar y apagar el monitor. Enciende el PC con **Wake-on-LAN**. |
 | **Conexión sin configurar** | El teléfono encuentra el PC en la red solo. Se empareja una vez con un código de 4 cifras y se reconecta automáticamente, aunque cambie la IP del PC. |
 
 ## Capturas

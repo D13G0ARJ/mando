@@ -83,6 +83,12 @@ class Queue {
     if (where === 'next') this.items.unshift(it); else this.items.push(it);
     this.save();
   }
+  // Varios al principio, en orden (modo maratón).
+  prepend(list) {
+    const keys = new Set(list.map((x) => x.key));
+    this.items = [...list, ...this.items.filter((x) => !keys.has(x.key))];
+    this.save();
+  }
   remove(qid) { this.items = this.items.filter((x) => x.qid !== qid); this.save(); }
   clear() { this.items = []; this.save(); }
   move(qid, to) {
