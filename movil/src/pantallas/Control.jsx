@@ -3,7 +3,7 @@ import {
   Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Captions, Gauge,
   Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles, Languages,
 } from 'lucide-react';
-import { useMando, send } from '../conexion';
+import { useMando, send, toast } from '../conexion';
 import { toque } from '../nativo';
 import { AvisoActualizacion } from '../actualizacion';
 import { Carrusel } from './Explorar';
@@ -35,6 +35,14 @@ const SITIOS = {
   netflix: { nombre: 'Netflix', url: 'https://www.netflix.com/browse' },
   disney: { nombre: 'Disney+', url: 'https://www.disneyplus.com/home' },
 };
+const ATAJOS = ['youtube', 'ytmusic', 'crunchyroll', 'netflix', 'disney'];
+// Abre el servicio en la TV y lleva al teléfono a Explorar, para elegir qué ver.
+function abrirServicio(id, irA) {
+  toque(true);
+  send({ t: 'open', url: SITIOS[id].url });
+  toast('Abriendo ' + SITIOS[id].nombre + ' en la TV');
+  irA('explorar', id === 'youtube' ? { sitio: 'youtube', vista: { kind: 'yt.home', label: 'Inicio' } } : { sitio: id });
+}
 const VELOCIDADES = [1, 1.25, 1.5, 2, 0.75];
 
 const player = (a, v) => { toque(); send({ t: 'player', a, v }); };
@@ -280,14 +288,12 @@ function Vacio({ ext, online, irA }) {
       {online && !ext ? (
         <p><Puzzle size={14} style={{ verticalAlign: -2 }} /> Falta la extensión del navegador en el PC. Sin ella solo funcionan pausa, volumen y touchpad.</p>
       ) : (
-        <p>Abre algo en el PC y aparecerá aquí.</p>
+        <p>Elige dónde ver: se abre en la TV y aquí eliges qué poner.</p>
       )}
       <div className="atajos">
-        <button className="atajo youtube" onClick={() => { toque(); send({ t: 'open', url: SITIOS.youtube.url }); }}><span>YouTube</span></button>
-        <button className="atajo ytmusic" onClick={() => { toque(); send({ t: 'open', url: SITIOS.ytmusic.url }); }}><span>YouTube Music</span></button>
-        <button className="atajo crunchyroll" onClick={() => { toque(); send({ t: 'open', url: SITIOS.crunchyroll.url }); }}><span>Crunchyroll</span></button>
-        <button className="atajo netflix" onClick={() => { toque(); send({ t: 'open', url: SITIOS.netflix.url }); }}><span>Netflix</span></button>
-        <button className="atajo disney" onClick={() => { toque(); send({ t: 'open', url: SITIOS.disney.url }); }}><span>Disney+</span></button>
+        {ATAJOS.map((id) => (
+          <button key={id} className={'atajo ' + id} onClick={() => abrirServicio(id, irA)}><span>{SITIOS[id].nombre}</span></button>
+        ))}
       </div>
       {ext && online && (
         <div className="vacio-carrusel">
@@ -296,10 +302,6 @@ function Vacio({ ext, online, irA }) {
             verTodo={() => irA('explorar', { sitio: 'crunchyroll' })} />
         </div>
       )}
-      <div className="vacio-botones">
-        <button className="boton" onClick={() => irA('explorar', { sitio: 'crunchyroll' })}>Explorar anime</button>
-        <button className="boton" onClick={() => irA('explorar', { sitio: 'youtube' })}>Buscar en YouTube</button>
-      </div>
       <div className="transporte mini">
         <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'prev' }); }} aria-label="Anterior"><SkipBack size={22} /></button>
         <button className="t-sec" onClick={() => { toque(); send({ t: 'key', k: 'playpause' }); }} aria-label="Play/Pausa"><Play size={22} /></button>

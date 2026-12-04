@@ -22,7 +22,8 @@ const YT = [
 const STREAMING = {
   ytmusic: {
     nombre: 'YouTube Music',
-    nota: 'Con YouTube Music en la TV, la pestaña Control pausa, pasa a la siguiente canción y vuelve a la anterior. La búsqueda se abre en el PC.',
+    musica: true,
+    nota: 'Busca arriba y toca una canción: suena en YouTube Music en la TV. Desde Control pausas y pasas a la siguiente o a la anterior.',
     buscar: (q) => 'https://music.youtube.com/search?q=' + encodeURIComponent(q),
     enlaces: [
       { label: 'Inicio', Icon: Home, url: 'https://music.youtube.com/' },
@@ -74,6 +75,8 @@ export default function Explorar({ irA, nav }) {
   const [hoja, setHoja] = useState(null);
 
   const abrirAhora = (v) => { toque(true); send({ t: 'open', url: v.url }); irA('control'); };
+  // Una página (inicio, biblioteca…) no reproduce nada todavía: se abre en la TV y seguimos aquí.
+  const abrirPagina = (url, nombre) => { toque(true); send({ t: 'open', url }); toast(nombre + ' abierto en la TV'); };
 
   return (
     <div className="pantalla explorar">
@@ -88,7 +91,7 @@ export default function Explorar({ irA, nav }) {
           <button className={sitio === 'netflix' ? 'on netflix' : ''} onClick={() => setSitio('netflix')}>Netflix</button>
           <button className={sitio === 'disney' ? 'on disney' : ''} onClick={() => setSitio('disney')}>Disney+</button>
         </div>
-        {STREAMING[sitio] ? <Streaming key={sitio} id={sitio} abrirAhora={abrirAhora} /> : sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
+        {STREAMING[sitio] ? <Streaming key={sitio} id={sitio} abrirAhora={abrirAhora} abrirPagina={abrirPagina} setHoja={setHoja} /> : sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
         <Buscador abrirAhora={abrirAhora} setHoja={setHoja} inicio={(
           <div className="biblioteca">
             <h3>YouTube</h3>
@@ -98,7 +101,7 @@ export default function Explorar({ irA, nav }) {
             </div>
             <h3>Abrir en la TV</h3>
             <div className="rejilla">
-              <Tarjeta s={{ label: 'YouTube en la TV', Icon: Tv }} sitio="youtube" onClick={() => abrirAhora({ url: 'https://www.youtube.com/' })} />
+              <Tarjeta s={{ label: 'YouTube en la TV', Icon: Tv }} sitio="youtube" onClick={() => abrirPagina('https://www.youtube.com/', 'YouTube')} />
             </div>
           </div>
         )} />
@@ -216,24 +219,33 @@ export function Carrusel({ kind, arg, titulo, forma = 'ancho', alTocar, verTodo 
   );
 }
 
-function Streaming({ id, abrirAhora }) {
+function Streaming({ id, abrirAhora, abrirPagina, setHoja }) {
   const s = STREAMING[id];
   const [q, setQ] = useState('');
-  const buscar = (e) => { e.preventDefault(); if (q.trim() && s.buscar) abrirAhora({ url: s.buscar(q.trim()) }); };
+  const buscar = (ev) => { ev.preventDefault(); if (q.trim() && s.buscar) abrirPagina(s.buscar(q.trim()), 'La búsqueda'); };
+  const accesos = (
+    <>
+      <div className="biblioteca">
+        <h3>Abrir en la TV</h3>
+        <div className="rejilla">
+          {s.enlaces.map((e) => <Tarjeta key={e.label} s={e} sitio={id} onClick={() => abrirPagina(e.url, s.nombre + ' · ' + e.label)} />)}
+        </div>
+      </div>
+      <p className="nota streaming-nota">{s.nota || `Con ${s.nombre} en la TV, la pestaña Control pausa, adelanta ±10 s, salta intros y pasa al siguiente episodio.` + (s.buscar ? ' La búsqueda se abre en la TV; elige con el Touchpad.' : ' Para buscar, abre «Buscar en la TV» y escribe con el teclado del Touchpad.')}</p>
+    </>
+  );
+  // YouTube Music: las canciones son videos de YouTube, así que se buscan y eligen desde el teléfono.
+  if (s.musica) {
+    return <Buscador abrirAhora={abrirAhora} setHoja={setHoja} base="https://music.youtube.com/watch?v=" placeholder="Buscar canciones o artistas" inicio={<div className="streaming">{accesos}</div>} />;
+  }
   return (
     <div className="streaming">
       {s.buscar && <form className="buscador" onSubmit={buscar}>
         <Search size={19} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={'Buscar en ' + s.nombre} enterKeyHint="search" />
+        <input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={'Buscar en ' + s.nombre} enterKeyHint="search" />
         {q && <button type="button" onClick={() => setQ('')} aria-label="Borrar"><X size={18} /></button>}
       </form>}
-      <div className="biblioteca">
-        <h3>Abrir en la TV</h3>
-        <div className="rejilla">
-          {s.enlaces.map((e) => <Tarjeta key={e.label} s={e} sitio={id} onClick={() => abrirAhora({ url: e.url })} />)}
-        </div>
-      </div>
-      <p className="nota streaming-nota">{s.nota || `Con ${s.nombre} en la TV, la pestaña Control pausa, adelanta ±10 s, salta intros y pasa al siguiente episodio.` + (s.buscar ? ` La búsqueda se abre en ${s.nombre}, en el PC.` : ' Para buscar, abre «Buscar en la TV» y escribe con el teclado del Touchpad.')}</p>
+      {accesos}
     </div>
   );
 }
@@ -248,7 +260,7 @@ function Tarjeta({ s, sitio, onClick }) {
 }
 
 // ---------- Búsqueda ----------
-function Buscador({ abrirAhora, setHoja, inicio }) {
+function Buscador({ abrirAhora, setHoja, inicio, base = 'https://www.youtube.com/watch?v=', placeholder = 'Buscar en YouTube' }) {
   const { status } = useMando();
   const [q, setQ] = useState('');
   const [sug, setSug] = useState([]);
@@ -298,7 +310,7 @@ function Buscador({ abrirAhora, setHoja, inicio }) {
       <form className="buscador" onSubmit={(e) => { e.preventDefault(); buscar(); }}>
         <Search size={19} />
         <input
-          ref={input} value={q} placeholder="Buscar en YouTube" enterKeyHint="search"
+          ref={input} value={q} placeholder={placeholder} enterKeyHint="search"
           onChange={(e) => setQ(e.target.value)} onFocus={() => setFoco(true)} onBlur={() => setTimeout(() => setFoco(false), 150)}
           autoCorrect="off" spellCheck={false}
         />
@@ -323,9 +335,9 @@ function Buscador({ abrirAhora, setHoja, inicio }) {
           {!cargando && error && <p className="error">{error}</p>}
           {!cargando && res && res.length === 0 && !error && <p className="muted centro">Sin resultados.</p>}
           {!cargando && res && res.map((v) => (
-            <FilaVideo key={v.id} v={{ ...v, url: 'https://www.youtube.com/watch?v=' + v.id }}
-              onClick={() => abrirAhora({ url: 'https://www.youtube.com/watch?v=' + v.id })}
-              onMas={() => { toque(); setHoja({ ...v, url: 'https://www.youtube.com/watch?v=' + v.id }); }} />
+            <FilaVideo key={v.id} v={{ ...v, url: base + v.id }}
+              onClick={() => abrirAhora({ url: base + v.id })}
+              onMas={() => { toque(); setHoja({ ...v, url: base + v.id }); }} />
           ))}
         </div>
       )}
