@@ -337,6 +337,12 @@ async function onServer(m) {
     if (!id) return;
     await focusTab(id).catch(() => {});
     chrome.tabs.sendMessage(id, { mando: true, cmd: 'focusPlayer' }).catch(() => {});
+  } else if (m.t === 'win.bounds') {
+    // Dónde está la ventana del navegador: ahí se muestra la pantalla del teléfono.
+    try {
+      const w = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+      send({ t: 'win.bounds', bounds: { left: w.left, top: w.top, width: w.width, height: w.height, state: w.state } });
+    } catch { send({ t: 'win.bounds', bounds: null }); }
   } else if (m.t === 'lib') {
     let r;
     try { r = await library(m.kind, m.arg); } catch (e) { r = { items: [], error: 'fail' }; }

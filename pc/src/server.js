@@ -75,6 +75,9 @@ class MandoServer extends EventEmitter {
     this.http = http.createServer((req, res) => this.onHttp(req, res));
     this.wssPhone = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 1 << 20 });
     this.wssExt = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 8 << 20 });
+    this.wssEspejo = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 16 << 20 });
+    this.espejo = null;       // WebSocket del teléfono que transmite su pantalla
+    this.ventanaPend = null;  // resolver de la pregunta a la extensión por su ventana
     this.http.on('upgrade', (req, socket, head) => this.onUpgrade(req, socket, head));
     this.http.on('error', (e) => this.emit('error', e));
     this.http.listen(PORT, '0.0.0.0');
@@ -219,6 +222,12 @@ class MandoServer extends EventEmitter {
       this.wssPhone.handleUpgrade(req, socket, head, (ws) => this.onPhone(ws, dev, kind));
       return;
     }
+    if (url.pathname === '/ws/espejo') {
+      const dev = this.store.byToken(url.searchParams.get('token'));
+      if (!dev) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
+      this.wssEspejo.handleUpgrade(req, socket, head, (ws) => this.onEspejo(ws, dev));
+      return;
+    }
     if (url.pathname === '/ws/ext') {
       const origin = req.headers.origin || '';
       // Solo la extensión instalada en este mismo PC, nunca una página web.
@@ -282,8 +291,38 @@ class MandoServer extends EventEmitter {
     this.changed();
   }
 
+  // ---------- Pantalla del teléfono en la TV ----------
+  onEspejo(ws, dev) {
+    if (this.espejo) { try { this.espejo.close(1000, 'otro'); } catch {} }
+    this.espejo = ws;
+    ws.on('message', (data, isBinary) => {
+      if (this.espejo !== ws) return;
+      if (isBinary) { this.emit('espejo-datos', data); return; }
+      let m; try { m = JSON.parse(String(data)); } catch { return; }
+      if (m.t === 'hola') this.emit('espejo-inicio', { w: m.w, h: m.h, audio: !!m.audio, telefono: String(m.name || dev.name || 'Teléfono').slice(0, 40) });
+      else if (m.t === 'tam') this.emit('espejo-tam', { w: m.w, h: m.h });
+    });
+    ws.on('close', () => { if (this.espejo === ws) { this.espejo = null; this.emit('espejo-fin'); } });
+    ws.on('error', () => {});
+  }
+
+  espejoEnviar(obj) { if (this.espejo && this.espejo.readyState === 1) this.espejo.send(JSON.stringify(obj)); }
+  espejoCortar() { if (this.espejo) { this.espejoEnviar({ t: 'fin' }); try { this.espejo.close(1000, 'fin'); } catch {} } }
+
+  // Pregunta a la extensión dónde está la ventana del navegador (para mostrar el espejo en esa pantalla).
+  ventanaNavegador(ms = 1200) {
+    return new Promise((res) => {
+      if (!this.toExt({ t: 'win.bounds' })) return res(null);
+      const t = setTimeout(() => { this.ventanaPend = null; res(null); }, ms);
+      this.ventanaPend = (b) => { clearTimeout(t); this.ventanaPend = null; res(b); };
+    });
+  }
+
   onExtMessage(m) {
     switch (m.t) {
+      case 'win.bounds':
+        if (this.ventanaPend) this.ventanaPend(m.bounds || null);
+        return;
       case 'ext.hello':
         this.extInfo = { version: String(m.version || '0').slice(0, 20), browser: String(m.browser || '').slice(0, 20) || null };
         // Se recuerda el navegador de la extensión para abrir los videos ahí aunque esté cerrado.

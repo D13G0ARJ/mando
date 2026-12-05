@@ -81,3 +81,22 @@ export async function encenderPc(wake) {
     return true;
   } catch { return false; }
 }
+
+// ---------- Pantalla del teléfono en la TV ----------
+export async function iniciarEspejo(pc, sonido) {
+  if (!nativo) throw new Error('nonativo');
+  await Mando.startMirror({ host: pc.host, port: pc.port || 8787, token: pc.token, name: pc.name, audio: !!sonido });
+}
+export async function detenerEspejo() {
+  if (!nativo) return;
+  try { await Mando.stopMirror(); } catch {}
+}
+export async function estadoEspejo() {
+  if (!nativo) return { active: false };
+  try { return await Mando.mirrorState(); } catch { return { active: false }; }
+}
+export function alCambiarEspejo(cb) {
+  if (!nativo) return () => {};
+  const h = Mando.addListener('espejo', (e) => cb(e));
+  return () => { h.then((x) => x.remove()); };
+}

@@ -61,6 +61,29 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+// ---------- Pantalla del teléfono en la TV ----------
+// Se muestra a pantalla completa en el monitor donde está el navegador (normalmente, la TV).
+let espejoWin = null, espejoInfo = null;
+async function abrirEspejo(info) {
+  espejoInfo = info;
+  if (espejoWin && !espejoWin.isDestroyed()) { espejoWin.webContents.send('espejo-inicio', info); return; }
+  const b = await server.ventanaNavegador();
+  let d = screen.getPrimaryDisplay();
+  if (b && b.width) d = screen.getDisplayNearestPoint({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) });
+  espejoWin = new BrowserWindow({
+    x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
+    frame: false, show: false, backgroundColor: '#000000', title: 'Mando · pantalla del teléfono',
+    icon: path.join(ASSETS, 'icon.png'), autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'espejo-preload.js'), sandbox: true, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
+  });
+  espejoWin.setAlwaysOnTop(true, 'screen-saver');
+  espejoWin.loadFile(path.join(__dirname, 'renderer', 'espejo.html'));
+  espejoWin.webContents.once('did-finish-load', () => { if (espejoWin) espejoWin.webContents.send('espejo-inicio', espejoInfo); });
+  espejoWin.once('ready-to-show', () => { if (!espejoWin) return; espejoWin.setFullScreen(true); espejoWin.show(); espejoWin.focus(); });
+  espejoWin.on('closed', () => { espejoWin = null; server.espejoCortar(); });
+}
+const aEspejo = (canal, dato) => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.webContents.send(canal, dato); };
+
 function showPairWindow(req) {
   if (pairWin) pairWin.close();
   const d = screen.getPrimaryDisplay().workArea;
@@ -162,6 +185,12 @@ app.whenReady().then(() => {
     if (u && u.exe) shell.openExternal(u.exe);
   });
   server.on('paired', () => { if (pairWin) pairWin.webContents.send('paired'); });
+  server.on('espejo-inicio', (info) => { abrirEspejo(info).catch((e) => console.error(e)); });
+  server.on('espejo-datos', (buf) => aEspejo('espejo-datos', buf));
+  server.on('espejo-tam', (t) => aEspejo('espejo-tam', t));
+  server.on('espejo-fin', () => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.close(); });
+  ipcMain.on('espejo-clave', () => server.espejoEnviar({ t: 'clave' }));
+  ipcMain.on('espejo-cerrar', () => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.close(); });
   server.on('error', (e) => {
     console.error(e);
     if (e.code === 'EADDRINUSE') send('fatal', 'El puerto 8787 está ocupado. ¿Hay otra copia de Mando abierta?');

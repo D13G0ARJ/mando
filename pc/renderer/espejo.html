@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Mando · pantalla del teléfono</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #f0f0f4;
+    font: 15px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body.quieto { cursor: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; display: block; }
+  .estado { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; transition: opacity 0.4s; }
+  .estado.fuera { opacity: 0; pointer-events: none; }
+  .estado b { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .estado span { color: #9a9ca8; font-size: 16px; }
+  .giro { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ff7a45; border-right-color: transparent; animation: g 0.8s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  .ayuda { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px;
+    background: rgba(20, 21, 26, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); color: #c9cad1; font-size: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); transition: opacity 0.5s; white-space: nowrap; }
+  .ayuda.fuera { opacity: 0; }
+  kbd { font: 600 12px 'Segoe UI', system-ui; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: #fff; }
+</style>
+</head>
+<body>
+  <canvas id="lienzo"></canvas>
+  <div class="estado" id="estado">
+    <div class="giro"></div>
+    <b id="titulo">Conectando con el teléfono…</b>
+    <span id="sub">La imagen aparece en un momento</span>
+  </div>
+  <div class="ayuda" id="ayuda">Para dejar de mostrar: <kbd>Esc</kbd>, doble clic, o <b>Detener</b> en el teléfono</div>
+  <script src="espejo.js"></script>
+</body>
+</html>

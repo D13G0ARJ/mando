@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mando",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "Conecta el navegador con la app Mando para controlar YouTube, Crunchyroll y cualquier video desde el teléfono.",
   "permissions": ["tabs", "alarms", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],

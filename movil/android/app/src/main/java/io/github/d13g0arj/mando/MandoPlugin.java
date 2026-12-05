@@ -10,6 +10,10 @@ import androidx.activity.result.ActivityResult;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
+import android.media.projection.MediaProjectionManager;
 import java.util.ArrayList;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
@@ -38,7 +42,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-@CapacitorPlugin(name = "Mando")
+@CapacitorPlugin(name = "Mando", permissions = { @Permission(strings = { Manifest.permission.RECORD_AUDIO }, alias = "sonido") })
 public class MandoPlugin extends Plugin {
 
     static final int PUERTO_DESCUBRIR = 8788;
@@ -151,6 +155,62 @@ public class MandoPlugin extends Plugin {
     }
 
     static MandoPlugin get() { return instancia; }
+
+    // ---------- Pantalla del teléfono en la TV ----------
+    @PluginMethod
+    public void startMirror(PluginCall call) {
+        if (EspejoService.activo) { call.resolve(); return; }
+        if (call.getBoolean("audio", true) && Build.VERSION.SDK_INT >= 29 && getPermissionState("sonido") != PermissionState.GRANTED) {
+            requestPermissionForAlias("sonido", call, "sonidoPermiso");
+            return;
+        }
+        pedirCaptura(call);
+    }
+
+    @PermissionCallback
+    private void sonidoPermiso(PluginCall call) { pedirCaptura(call); }
+
+    private void pedirCaptura(PluginCall call) {
+        Activity a = getActivity();
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(a, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(a, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 702);
+        }
+        MediaProjectionManager m = (MediaProjectionManager) getContext().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        try { startActivityForResult(call, m.createScreenCaptureIntent(), "capturaResultado"); }
+        catch (Exception e) { call.reject("nocapture"); }
+    }
+
+    @ActivityCallback
+    private void capturaResultado(PluginCall call, ActivityResult result) {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) { call.reject("cancelado"); return; }
+        try {
+            EspejoService.iniciar(getContext(), result.getResultCode(), result.getData(), call.getString("host"),
+                    call.getInt("port", 8787), call.getString("token"), call.getString("name", "PC"), call.getBoolean("audio", true));
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void stopMirror(PluginCall call) {
+        if (EspejoService.activo) EspejoService.detener(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void mirrorState(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("active", EspejoService.activo);
+        if (EspejoService.error != null) r.put("error", EspejoService.error);
+        call.resolve(r);
+    }
+
+    void espejoCambio(boolean activo, String error) {
+        JSObject d = new JSObject();
+        d.put("active", activo);
+        if (error != null) d.put("error", error);
+        notifyListeners("espejo", d, true);
+    }
 
     /** Llamado desde MainActivity: devuelve true si consumió la tecla. */
     boolean onVolumeKey(boolean subir, boolean abajo) {

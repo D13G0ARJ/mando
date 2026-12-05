@@ -7,6 +7,7 @@ import { useMando, send, toast } from '../conexion';
 import { toque } from '../nativo';
 import { AvisoActualizacion } from '../actualizacion';
 import { Carrusel } from './Explorar';
+import { FilaEspejo } from '../espejo';
 
 export function fmt(t) {
   t = Math.max(0, Math.floor(t || 0));
@@ -295,6 +296,7 @@ function Vacio({ ext, online, irA }) {
           <button key={id} className={'atajo ' + id} onClick={() => abrirServicio(id, irA)}><span>{SITIOS[id].nombre}</span></button>
         ))}
       </div>
+      <FilaEspejo />
       {ext && online && (
         <div className="vacio-carrusel">
           <Carrusel kind="cr.continue" titulo="Seguir viendo en Crunchyroll" forma="ancho"

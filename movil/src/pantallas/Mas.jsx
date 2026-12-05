@@ -5,6 +5,7 @@ import { toque, nativo, getVibrar, setVibrar } from '../nativo';
 import { useAjuste } from '../App';
 import { AvisoActualizacion, VERSION_APP } from '../actualizacion';
 import { TEMAS, temaGuardado, cambiarTema } from '../tema';
+import { TarjetaEspejo } from '../espejo';
 
 const MINUTOS = [15, 30, 45, 60, 90, 120];
 
@@ -23,6 +24,7 @@ export default function Mas() {
   return (
     <div className="pantalla mas">
       <AvisoActualizacion />
+      <TarjetaEspejo />
       <section className="tarjeta">
         <h3><Timer size={16} />Temporizador</h3>
         {timer ? <Cuenta timer={timer} /> : (

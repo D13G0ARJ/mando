@@ -1,6 +1,6 @@
 {
   "name": "mando-pc",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "Mando: controla YouTube y Crunchyroll del PC desde el teléfono.",
   "main": "main.js",
   "private": true,
@@ -33,6 +33,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "espejo-preload.js",
       "src/**/*",
       "renderer/**/*",
       "assets/icon.png",
