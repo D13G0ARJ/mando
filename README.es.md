@@ -34,7 +34,7 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 | **Pantalla del teléfono en la TV** | *Más → Mostrar mi pantalla en la TV* duplica el teléfono en vivo, con sonido en Android 10 o más nuevo. Se detiene desde el teléfono, la notificación, **Esc** o doble clic en el PC. |
 | **Actualizaciones** | El PC y el teléfono avisan cuando sale una versión nueva y explican qué hacer. La extensión se recarga con un botón desde el teléfono. |
 | **Saltos** | Pulsa *Saltar intro* y *Saltar créditos* por ti en Crunchyroll, Netflix y Disney+. Salta patrocinios en YouTube con [SponsorBlock](https://sponsor.ajay.app). |
-| **Volumen** | Volumen y silencio del PC. Los **botones de volumen del teléfono controlan el PC, incluso con el teléfono bloqueado**. Cambia la salida de sonido (TV, altavoces, audífonos) desde el teléfono. |
+| **Volumen** | Con algo sonando, la barra y los **botones de volumen del teléfono** cambian el volumen de ese video (YouTube, YouTube Music, Crunchyroll…) y no el de todo el PC; sin nada sonando, cambian el del PC (se elige en *Más → Reproducción*). Funciona incluso con el teléfono bloqueado. Cambia la salida de sonido (TV, altavoces, audífonos) desde el teléfono. |
 | **Pantalla de bloqueo** | Notificación multimedia con portada, play/pausa, ±10 s y siguiente, sin abrir la app. |
 | **Touchpad** | Ratón con toque, clic derecho y desplazamiento con dos dedos, mantener para arrastrar, teclado que escribe en el PC y vista previa en vivo de la pantalla. |
 | **Energía** | Temporizador (de 15 min a 2 h, **"al terminar lo que estoy viendo"** o **"después de 2, 3 o 4 episodios"**), suspender, apagar y apagar el monitor. Enciende el PC con **Wake-on-LAN**. |

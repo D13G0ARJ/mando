@@ -169,6 +169,8 @@ input[type='range'].mudo::-webkit-slider-runnable-track { background: linear-gra
 
 .volumen { display: flex; align-items: center; gap: 6px; margin-top: auto; padding: 10px 10px 10px 6px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
 .control .volumen { margin-top: 22px; }
+.volumen { position: relative; }
+.v-fuente { position: absolute; top: -9px; left: 14px; max-width: calc(100% - 28px); padding: 1px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 11px; line-height: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .v-mudo, .v-paso { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
 .v-mudo:active, .v-paso:active { background: var(--surface-2); }
 .v-paso { color: var(--muted); width: 34px; }

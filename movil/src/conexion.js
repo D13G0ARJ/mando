@@ -72,7 +72,7 @@ export function connect() {
       case 'np': set({ np: m.np ? { ...m.np, recv: Date.now() } : null }); break;
       case 'ext': set({ ext: m.ext }); break;
       case 'versions': { const { t, ...v } = m; set({ versions: v }); break; }
-      case 'volume': set({ volume: { level: m.level, muted: m.muted } }); break;
+      case 'volume': set({ volume: { level: m.level, muted: m.muted, src: m.src || 'pc', app: m.app || '' } }); break;
       case 'timer': set({ timer: m.timer }); break;
     }
     handlers.get(m.t)?.forEach((f) => f(m));

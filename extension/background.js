@@ -93,6 +93,7 @@ function bestVideo(entry) {
 function pickCurrent() {
   let playing = null, recent = null;
   for (const [id, e] of tabs) {
+    if (e.dormant) continue; // se abrió otra cosa desde el teléfono: esta pestaña ya no manda
     const v = bestVideo(e);
     if (!v) continue;
     // Si hay varios sonando, manda el último que empezó (no el último que informó: eso hacía saltar el control).
@@ -100,7 +101,7 @@ function pickCurrent() {
     if (!recent || e.lastPlay > tabs.get(recent).lastPlay) recent = id;
   }
   if (playing) return playing;
-  if (currentTab && tabs.has(currentTab) && bestVideo(tabs.get(currentTab))) return currentTab;
+  if (currentTab && tabs.has(currentTab) && !tabs.get(currentTab).dormant && bestVideo(tabs.get(currentTab))) return currentTab;
   return recent;
 }
 
@@ -132,6 +133,7 @@ function buildNowPlaying() {
     quality: qualityOf(e),
     tracks: e.site === 'crunchyroll' ? (e.crTracks || { audio: [], subs: [] }) : null,
     seriesUrl: p.seriesUrl || null,
+    volume: typeof v.vol === 'number' ? { level: v.vol, muted: !!v.mute } : null,
     at: Date.now(),
   };
 }
@@ -185,6 +187,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.type === 'video') {
     const antes = e.frames.get(sender.frameId);
     if (msg.video) e.frames.set(sender.frameId, msg.video); else e.frames.delete(sender.frameId);
+    if (msg.video && msg.video.playing && e.dormant && (!antes || !antes.playing)) {
+      // Una pestaña que se dejó atrás volvió a sonar. Si fue a mano en la página, vuelve a mandar;
+      // si arrancó sola (los directos de Kick o Twitch se reanudan solos), se vuelve a pausar.
+      if (msg.video.act) e.dormant = false;
+      else {
+        chrome.tabs.sendMessage(tab.id, { mando: true, cmd: 'pause' }, { frameId: sender.frameId }).catch(() => {});
+        msg.video.playing = false;
+      }
+    }
     if (msg.video && msg.video.playing) {
       e.lastPlay = Date.now();
       if (!antes || !antes.playing) {
@@ -330,6 +341,7 @@ async function onServer(m) {
     const id = currentTab || pickCurrent();
     if (!id) return;
     if (m.a === 'quality') return setQuality(id, String(m.v || 'auto'));
+    if (m.a === 'vol') return setVolume(id, m.v || {});
     chrome.tabs.sendMessage(id, { mando: true, cmd: m.a, v: m.v }).catch(() => {});
     setTimeout(() => pushState(true), 400);
   } else if (m.t === 'focus') {
@@ -358,6 +370,15 @@ async function onServer(m) {
         target = list.length ? list[list.length - 1].id : null;
       }
     }
+    // Lo que se estaba viendo en otras pestañas se pausa y deja de mandar en el teléfono.
+    for (const [id, e] of tabs) {
+      if (id === target) continue;
+      e.dormant = true;
+      const v = bestVideo(e);
+      if (v && v.playing) { chrome.tabs.sendMessage(id, { mando: true, cmd: 'pause' }).catch(() => {}); v.playing = false; }
+    }
+    if (target) { const e = tabs.get(target); if (e) e.dormant = false; }
+    pushState(true);
     if (target) {
       await chrome.tabs.update(target, { url: m.url, active: true });
       await focusTab(target).catch(() => {});
@@ -371,6 +392,36 @@ async function onServer(m) {
       }
     }
   }
+}
+
+// ---------- Volumen del reproductor ----------
+// YouTube y YouTube Music: con la API de su reproductor (así su barra de volumen se mueve y lo recuerda).
+// El resto: directamente en el elemento de video.
+function ytVolumeMain(v) {
+  try {
+    const p = document.getElementById('movie_player');
+    if (!p || !p.setVolume) return null;
+    if (typeof v.level === 'number') {
+      p.setVolume(Math.max(0, Math.min(100, Math.round(v.level))));
+      if (v.level > 0 && typeof v.muted !== 'boolean' && p.isMuted()) p.unMute();
+    }
+    if (typeof v.muted === 'boolean') { if (v.muted) p.mute(); else p.unMute(); }
+    return { level: p.getVolume(), muted: p.isMuted() };
+  } catch { return null; }
+}
+
+async function setVolume(tabId, v) {
+  const e = tabs.get(tabId);
+  if (!e) return;
+  let hecho = null;
+  if (e.site === 'youtube' || e.site === 'ytmusic') {
+    try {
+      const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: ytVolumeMain, args: [v] });
+      hecho = r && r.result;
+    } catch {}
+  }
+  if (!hecho) chrome.tabs.sendMessage(tabId, { mando: true, cmd: 'vol', v }).catch(() => {});
+  setTimeout(() => pushState(true), 250);
 }
 
 // ---------- Calidad de video ----------

@@ -57,6 +57,7 @@ export default function Mas() {
 
       <section className="tarjeta">
         <h3><Zap size={16} />Reproducción</h3>
+        <Interruptor titulo="Volumen solo del video" detalle="Subir y bajar cambia el volumen de YouTube, Crunchyroll o lo que suene, no el de todo el PC. Sin nada sonando, cambia el del PC." valor={settings.appVolume !== false} cambiar={(v) => ajustar('appVolume', v)} />
         <Interruptor titulo="Saltar intros y créditos" detalle="Crunchyroll, Netflix y Disney+: pulsa “Saltar intro” y “Saltar créditos” por ti" valor={settings.autoSkip} cambiar={(v) => ajustar('autoSkip', v)} />
         <Interruptor titulo="Saltar patrocinios en YouTube" detalle="Con SponsorBlock: patrocinios, autopromoción y “suscríbete”" valor={settings.sponsorBlock} cambiar={(v) => ajustar('sponsorBlock', v)} />
       </section>
@@ -80,7 +81,7 @@ export default function Mas() {
       <section className="tarjeta">
         <h3>Ajustes</h3>
         {nativo && <Interruptor titulo="Controles en la pantalla de bloqueo" detalle="Pausa, ±10 s y siguiente desde la notificación, sin abrir la app" valor={bloqueo} cambiar={setBloqueo} />}
-        {nativo && <Interruptor titulo="Botones de volumen" detalle="Suben y bajan el volumen del PC, incluso con el teléfono bloqueado" valor={volTeclas} cambiar={setVolTeclas} />}
+        {nativo && <Interruptor titulo="Botones de volumen" detalle="Suben y bajan el volumen en la TV, incluso con el teléfono bloqueado" valor={volTeclas} cambiar={setVolTeclas} />}
         <Interruptor titulo="Vibración" detalle="Una vibración corta al tocar los botones" valor={vibrar} cambiar={(v) => { setVibrar(v); setVib(v); }} />
         {nativo && <Interruptor titulo="Pantalla encendida" detalle="No se apaga mientras usas el touchpad" valor={despierta} cambiar={setDespierta} />}
         <div className="ajuste">

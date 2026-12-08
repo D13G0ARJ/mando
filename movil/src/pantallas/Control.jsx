@@ -330,6 +330,7 @@ function Volumen() {
   if (!volume) return null;
   return (
     <div className="volumen">
+      <span className="v-fuente">{volume.src === 'app' ? 'Volumen de ' + (volume.app || 'el video') : 'Volumen del PC'}</span>
       <button className="v-mudo" onClick={() => { toque(); send({ t: 'volume', muted: !mudo }); }} aria-label={mudo ? 'Activar sonido' : 'Silenciar'}>
         {mudo ? <VolumeX size={20} /> : <Volume2 size={20} />}
       </button>
@@ -339,7 +340,7 @@ function Volumen() {
         style={{ '--pct': nivel + '%' }}
         onChange={(e) => mover(Number(e.target.value))}
         onPointerUp={soltar} onTouchEnd={soltar}
-        aria-label="Volumen"
+        aria-label={volume.src === 'app' ? 'Volumen de ' + (volume.app || 'el video') : 'Volumen del PC'}
       />
       <button className="v-paso" onClick={() => { toque(); send({ t: 'volume', step: 5 }); }} aria-label="Subir volumen"><Plus size={18} /></button>
       <span className="v-num">{mudo ? '—' : nivel}</span>

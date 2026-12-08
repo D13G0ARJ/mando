@@ -34,7 +34,7 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 | **Phone screen on the TV** | *More → Show my screen on the TV* mirrors the phone live, with sound on Android 10+. Stop it from the phone, the notification, **Esc** or a double-click on the PC. |
 | **Updates** | The PC and the phone tell you when a new version is out and what to do. The extension reloads with one tap from the phone. |
 | **Skips** | Automatically presses *Skip intro* and *Skip credits* on Crunchyroll, Netflix and Disney+. Skips sponsors on YouTube with [SponsorBlock](https://sponsor.ajay.app). |
-| **Volume** | PC volume slider and mute. The phone's **volume buttons control the PC, even with the phone locked**. Switch the audio output (TV, speakers, headphones) from the phone. |
+| **Volume** | While something plays, the slider and the phone's **volume buttons** change the volume of that video (YouTube, YouTube Music, Crunchyroll…) instead of the whole PC; with nothing playing they change the PC volume (switch it in *More → Playback*). Works even with the phone locked. Switch the audio output (TV, speakers, headphones) from the phone. |
 | **Lock screen** | Media notification with artwork, play/pause, ±10 s and next, so you never need to open the app. |
 | **Touchpad** | Mouse with tap, two-finger right click and scroll, press-and-hold to drag, a keyboard that types on the PC, and an optional live preview of the PC screen. |
 | **Power** | Sleep timer (15 min to 2 h, **"when this video ends"** or **"after 2, 3 or 4 episodes"**), sleep, shut down, turn off the monitor. Wake the PC with **Wake-on-LAN**. |

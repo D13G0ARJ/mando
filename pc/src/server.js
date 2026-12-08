@@ -43,7 +43,7 @@ function broadcastAddr(i) {
 
 function isLoopback(addr) { return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'; }
 
-const DEFAULT_SETTINGS = { autoSkip: false, sponsorBlock: true, sbCategories: ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro'] };
+const DEFAULT_SETTINGS = { appVolume: true, autoSkip: false, sponsorBlock: true, sbCategories: ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro'] };
 
 class MandoServer extends EventEmitter {
   constructor(store, opts = {}) {
@@ -255,8 +255,8 @@ class MandoServer extends EventEmitter {
     this.send(ws, { t: 'np', np: this.nowPlaying });
     this.send(ws, { t: 'timer', timer: this.timerState() });
     this.send(ws, { t: 'queue', ...this.queue.state() });
-    const v = win.getVolume();
-    if (v) { this.lastVolume = v; this.send(ws, { t: 'volume', ...v }); }
+    const v = this.volumeState();
+    if (v) { this.lastVolKey = JSON.stringify(v); this.send(ws, { t: 'volume', ...v }); }
     ws.on('message', (raw) => {
       let m;
       try { m = JSON.parse(raw); } catch { return; }
@@ -333,10 +333,15 @@ class MandoServer extends EventEmitter {
       case 'np': {
         const prev = this.nowPlaying;
         this.nowPlaying = m.np || null;
+        // Justo después de cambiar el volumen desde el teléfono, el video aún puede informar el valor anterior.
+        if (this.nowPlaying && this.appVolHold && Date.now() < this.appVolHold.until && prev && prev.tabId === this.nowPlaying.tabId) {
+          this.nowPlaying.volume = this.appVolHold.v;
+        }
         this.broadcast({ t: 'np', np: this.nowPlaying });
         this.emit('np', this.nowPlaying);
         // Si lo que suena es el primero de la cola (se abrió a mano o desde otra app), sale de la cola.
         if (this.nowPlaying && (!prev || prev.url !== this.nowPlaying.url)) this.queue.markPlaying(this.nowPlaying.url);
+        this.pushVolume();
         break;
       }
       case 'ended': return this.onEnded(m);
@@ -413,6 +418,19 @@ class MandoServer extends EventEmitter {
       case 'key': return win.keyTap(m.k, Array.isArray(m.mods) ? m.mods : []);
       case 'text': return win.typeText(String(m.s || '').slice(0, 500));
       case 'volume': {
+        const app = this.appVolume();
+        if (app) {
+          // Volumen del reproductor (YouTube, Crunchyroll…), no el de Windows.
+          let level = typeof m.level === 'number' ? m.level : m.step ? app.level + m.step : null;
+          let muted = typeof m.muted === 'boolean' ? m.muted : null;
+          if (level !== null) { level = Math.max(0, Math.min(100, Math.round(level))); if (level > 0 && muted === null) muted = false; }
+          const nuevo = { level: level ?? app.level, muted: muted ?? app.muted };
+          this.toExt({ t: 'cmd', a: 'vol', v: { ...(level !== null ? { level } : {}), ...(typeof m.muted === 'boolean' ? { muted: m.muted } : {}) } });
+          this.nowPlaying.volume = nuevo;
+          this.appVolHold = { v: nuevo, until: Date.now() + 1200 };
+          this.pushVolume();
+          return;
+        }
         let v;
         if (typeof m.level === 'number') v = win.setVolume(m.level);
         else if (typeof m.muted === 'boolean') v = win.setMute(m.muted);
@@ -420,7 +438,7 @@ class MandoServer extends EventEmitter {
           const cur = win.getVolume();
           v = cur ? win.setVolume(cur.level + m.step) : (win.keyTap(m.step > 0 ? 'volup' : 'voldown'), null);
         }
-        if (v) { this.lastVolume = v; this.broadcast({ t: 'volume', ...v }); }
+        if (v) this.pushVolume(v);
         return;
       }
       case 'player': return this.player(m.a, m.v);
@@ -457,6 +475,7 @@ class MandoServer extends EventEmitter {
         this.store.setting('playback', s);
         this.toExt({ t: 'settings', settings: s });
         this.broadcast({ t: 'settings', settings: s });
+        this.pushVolume();
         return;
       }
 
@@ -478,8 +497,7 @@ class MandoServer extends EventEmitter {
       case 'audio.set': {
         win.setOutput(String(m.deviceId || ''));
         setTimeout(() => {
-          const v = win.getVolume();
-          if (v) { this.lastVolume = v; this.broadcast({ t: 'volume', ...v }); }
+          this.pushVolume();
           this.broadcast({ t: 'audio.changed', items: this.outputs() });
         }, 300);
         return;
@@ -561,15 +579,31 @@ class MandoServer extends EventEmitter {
     this.changed();
   }
 
-  pollVolume() {
-    if (!this.phones.size) return;
-    const v = win.getVolume();
-    if (!v) return;
-    if (!this.lastVolume || v.level !== this.lastVolume.level || v.muted !== this.lastVolume.muted) {
-      this.lastVolume = v;
-      this.broadcast({ t: 'volume', ...v });
-    }
+  // Con algo sonando en el navegador, el volumen es el del reproductor; si no, el de Windows.
+  appVolume() {
+    const np = this.nowPlaying;
+    if (this.settings.appVolume === false || !this.ext || this.ext.readyState !== 1 || !np || !np.volume) return null;
+    return np.volume;
   }
+
+  volumeState(sys) {
+    const app = this.appVolume();
+    if (app) return { level: app.level, muted: app.muted, src: 'app', app: this.nowPlaying.siteName || '' };
+    const v = sys || win.getVolume();
+    return v ? { level: v.level, muted: v.muted, src: 'pc' } : null;
+  }
+
+  pushVolume(sys) {
+    if (!this.phones.size) return;
+    const v = this.volumeState(sys);
+    if (!v) return;
+    const k = JSON.stringify(v);
+    if (k === this.lastVolKey) return;
+    this.lastVolKey = k;
+    this.broadcast({ t: 'volume', ...v });
+  }
+
+  pollVolume() { if (!this.appVolume()) this.pushVolume(); }
 
   async pushScreen() {
     if (!this.screenWatchers.size || !this.captureScreen || this.screenBusy) return;

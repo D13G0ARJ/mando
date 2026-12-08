@@ -237,6 +237,24 @@
   let current = null;
   let lastPageKey = '';
 
+  // Volumen del reproductor (0-100). YouTube guarda el de su barra: el del video va escalado por su "volumen estable".
+  function volumen(v) {
+    // La barra de volumen del propio reproductor dice el nivel que ve el usuario.
+    const barra = SITE === 'youtube' ? document.querySelector('#movie_player .ytp-volume-panel')
+      : SITE === 'ytmusic' ? document.querySelector('ytmusic-player-bar #volume-slider') : null;
+    if (barra) {
+      const n = Number(barra.getAttribute('aria-valuenow') ?? barra.getAttribute('value'));
+      if (barra.hasAttribute('aria-valuenow') || barra.hasAttribute('value')) if (Number.isFinite(n)) return { vol: Math.round(n), mute: v.muted };
+    }
+    if (SITE === 'youtube' || SITE === 'ytmusic') {
+      try {
+        const d = JSON.parse(JSON.parse(localStorage.getItem('yt-player-volume')).data);
+        if (typeof d.volume === 'number') return { vol: Math.round(d.volume), mute: !!d.muted || v.muted };
+      } catch {}
+    }
+    return { vol: Math.round(v.volume * 100), mute: v.muted };
+  }
+
   function videoState(found) {
     const v = found.v;
     const skip = findSkip();
@@ -250,6 +268,9 @@
       live,
       rate: v.playbackRate,
       muted: v.muted || v.volume === 0,
+      ...volumen(v),
+      // Si el video arrancó por un clic o una tecla en la página (no solo, ni por un script).
+      act: !!navigator.userActivation?.isActive,
       meta: mediaMeta(),
       skip: skip ? skip.label : null,
       hasNext: !IS_TOP && SITE === 'crunchyroll' ? !!findNext() : false,
@@ -274,7 +295,7 @@
     }
   }
 
-  const EVENTS = ['play', 'pause', 'seeked', 'ratechange', 'loadedmetadata', 'emptied'];
+  const EVENTS = ['play', 'pause', 'seeked', 'ratechange', 'loadedmetadata', 'emptied', 'volumechange'];
   const onEvt = () => report(true);
   const onEnded = () => {
     // Un anuncio de YouTube que termina no cuenta.
@@ -494,6 +515,15 @@
       case 'pause': if (v) v.pause(); break;
       case 'seek': seek(v, Number(msg.v || 0), true); break;
       case 'seekTo': seek(v, Number(msg.v || 0), false); break;
+      case 'vol': {
+        if (!v || !msg.v) break;
+        if (typeof msg.v.level === 'number') {
+          v.volume = Math.max(0, Math.min(100, msg.v.level)) / 100;
+          if (msg.v.level > 0 && typeof msg.v.muted !== 'boolean') v.muted = false;
+        }
+        if (typeof msg.v.muted === 'boolean') v.muted = msg.v.muted;
+        break;
+      }
       case 'rate': if (v) v.playbackRate = Math.max(0.25, Math.min(3, Number(msg.v) || 1)); break;
       case 'skip': { const s = findSkip(); if (s) click(s.el); break; }
       case 'next': {
