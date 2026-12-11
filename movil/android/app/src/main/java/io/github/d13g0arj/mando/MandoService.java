@@ -45,6 +45,8 @@ import okhttp3.WebSocketListener;
 public class MandoService extends Service {
 
     static final String CANAL = "mando_control";
+    static final String CANAL_AVISOS = "mando_avisos";
+    static final String ABRIR = "io.github.d13g0arj.mando.ABRIR";
     static final int ID_NOTIF = 7;
     static final String ACCION = "io.github.d13g0arj.mando.ACCION";
     static volatile boolean activo = false;
@@ -262,6 +264,8 @@ public class MandoService extends Service {
                 nivel = m.optInt("level", nivel);
                 nivelPc = nivel;
                 volumen.setCurrentVolume(Math.round(nivel / 2f));
+            } else if ("aviso".equals(t)) {
+                mostrarAviso(m);
             } else if ("hello".equals(t)) {
                 pcName = m.optString("name", pcName);
                 nombrePc = pcName;
@@ -355,8 +359,50 @@ public class MandoService extends Service {
         }).start();
     }
 
+    // ---------- Avisos (p. ej. episodio nuevo de una serie que sigues) ----------
+    // Al tocarlo se abre Mando, que lo pone en la TV.
+    private void mostrarAviso(JSONObject m) {
+        final String id = m.optString("id", String.valueOf(System.currentTimeMillis()));
+        final String titulo = m.optString("titulo", "Mando");
+        final String texto = m.optString("texto", "");
+        final String url = m.optString("url", "");
+        final String thumb = m.optString("thumb", "");
+        new Thread(() -> {
+            Bitmap img = null;
+            if (thumb.startsWith("https://")) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(thumb).openConnection();
+                    c.setConnectTimeout(5000); c.setReadTimeout(8000);
+                    try (InputStream in = c.getInputStream()) { img = BitmapFactory.decodeStream(in); }
+                } catch (Exception ignored) {}
+            }
+            final Bitmap fin = img;
+            main.post(() -> {
+                int code = 1000 + (id.hashCode() & 0x7fff);
+                Intent ver = new Intent(this, MainActivity.class).setAction(ABRIR).putExtra("url", url).putExtra("titulo", texto)
+                        .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                PendingIntent pi = PendingIntent.getActivity(this, code, ver, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                NotificationCompat.Builder b = new NotificationCompat.Builder(this, CANAL_AVISOS)
+                        .setSmallIcon(R.drawable.ic_stat_mando)
+                        .setContentTitle(titulo).setContentText(texto)
+                        .setStyle(fin != null ? new NotificationCompat.BigPictureStyle().bigPicture(fin).setSummaryText(texto) : new NotificationCompat.BigTextStyle().bigText(texto))
+                        .setColor(0xFFFF7A45)
+                        .setAutoCancel(true)
+                        .setContentIntent(pi)
+                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                        .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION);
+                if (fin != null) b.setLargeIcon(fin);
+                if (!url.isEmpty()) b.addAction(android.R.drawable.ic_media_play, "Ver en la TV", pi);
+                try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(code, b.build()); } catch (SecurityException ignored) {}
+            });
+        }).start();
+    }
+
     private void crearCanal() {
         if (Build.VERSION.SDK_INT < 26) return;
+        NotificationChannel av = new NotificationChannel(CANAL_AVISOS, "Episodios nuevos", NotificationManager.IMPORTANCE_DEFAULT);
+        av.setDescription("Aviso cuando sale un episodio nuevo de una serie que sigues");
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(av);
         NotificationChannel ch = new NotificationChannel(CANAL, "Control de reproducción", NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Controles de Mando en la notificación y la pantalla de bloqueo");
         ch.setShowBadge(false);

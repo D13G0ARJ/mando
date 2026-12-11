@@ -127,34 +127,94 @@ public class MandoPlugin extends Plugin {
     public void wake(PluginCall call) {
         final String mac = call.getString("mac", "");
         final String bc = call.getString("broadcast", "255.255.255.255");
+        final Context ctx = getContext();
         new Thread(() -> {
             try {
-                String[] p = mac.split("[:-]");
-                if (p.length != 6) { call.reject("mac"); return; }
-                byte[] m = new byte[6];
-                for (int i = 0; i < 6; i++) m[i] = (byte) Integer.parseInt(p[i], 16);
-                byte[] pkt = new byte[102];
-                for (int i = 0; i < 6; i++) pkt[i] = (byte) 0xFF;
-                for (int i = 6; i < 102; i += 6) System.arraycopy(m, 0, pkt, i, 6);
-                try (DatagramSocket s = new DatagramSocket()) {
-                    s.setBroadcast(true);
-                    Set<InetAddress> dest = destinos();
-                    try { dest.add(InetAddress.getByName(bc)); } catch (Exception ignored) {}
-                    for (int rep = 0; rep < 3; rep++) {
-                        for (InetAddress d : dest) {
-                            for (int port : new int[]{9, 7}) {
-                                try { s.send(new DatagramPacket(pkt, pkt.length, d, port)); } catch (Exception ignored) {}
-                            }
-                        }
-                        Thread.sleep(120);
-                    }
-                }
+                if (!enviarWol(ctx, mac, bc)) { call.reject("mac"); return; }
                 call.resolve();
             } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
         }).start();
     }
 
+    /** Envía el "paquete mágico" de Wake-on-LAN (bloquea: llamar fuera del hilo principal). */
+    static boolean enviarWol(Context ctx, String mac, String bc) throws Exception {
+        String[] p = String.valueOf(mac).split("[:-]");
+        if (p.length != 6) return false;
+        byte[] m = new byte[6];
+        for (int i = 0; i < 6; i++) m[i] = (byte) Integer.parseInt(p[i], 16);
+        byte[] pkt = new byte[102];
+        for (int i = 0; i < 6; i++) pkt[i] = (byte) 0xFF;
+        for (int i = 6; i < 102; i += 6) System.arraycopy(m, 0, pkt, i, 6);
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.setBroadcast(true);
+            Set<InetAddress> dest = destinos(ctx);
+            try { dest.add(InetAddress.getByName(bc == null || bc.isEmpty() ? "255.255.255.255" : bc)); } catch (Exception ignored) {}
+            for (int rep = 0; rep < 3; rep++) {
+                for (InetAddress d : dest) {
+                    for (int port : new int[]{9, 7}) {
+                        try { s.send(new DatagramPacket(pkt, pkt.length, d, port)); } catch (Exception ignored) {}
+                    }
+                }
+                Thread.sleep(120);
+            }
+        }
+        return true;
+    }
+
     static MandoPlugin get() { return instancia; }
+
+    // ---------- Abrir en la TV desde una notificación (episodio nuevo) ----------
+    private static String pendienteAbrir = null;
+    static void abrirEnTv(String url) {
+        MandoPlugin p = instancia;
+        if (p != null && p.hasListeners("abrir")) {
+            JSObject d = new JSObject();
+            d.put("url", url);
+            p.notifyListeners("abrir", d, true);
+        } else pendienteAbrir = url;
+    }
+    @PluginMethod
+    public void getPendingOpen(PluginCall call) {
+        JSObject r = new JSObject();
+        if (pendienteAbrir != null) { r.put("url", pendienteAbrir); pendienteAbrir = null; }
+        call.resolve(r);
+    }
+
+    // ---------- Rutinas: encender el PC a su hora ----------
+    @PluginMethod
+    public void scheduleWake(PluginCall call) {
+        try {
+            JSArray rutinas = call.getArray("rutinas", new JSArray());
+            JSArray wake = call.getArray("wake", new JSArray());
+            MandoAlarmas.guardar(getContext(), rutinas, wake);
+            JSObject r = new JSObject();
+            r.put("next", MandoAlarmas.proximo(getContext(), System.currentTimeMillis() + 30_000));
+            call.resolve(r);
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // ---------- Compartir una imagen (tarjeta de "Tu resumen") ----------
+    @PluginMethod
+    public void shareImage(PluginCall call) {
+        String data = call.getString("data", "");
+        String texto = call.getString("text", "");
+        try {
+            int coma = data.indexOf(',');
+            byte[] png = android.util.Base64.decode(coma >= 0 ? data.substring(coma + 1) : data, android.util.Base64.DEFAULT);
+            java.io.File dir = new java.io.File(getContext().getCacheDir(), "compartir");
+            dir.mkdirs();
+            java.io.File f = new java.io.File(dir, "mando-resumen.png");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(png); }
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (!texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+            Intent ch = Intent.createChooser(i, "Compartir tu resumen");
+            ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(ch);
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
 
     // ---------- Pantalla del teléfono en la TV ----------
     @PluginMethod
@@ -223,11 +283,16 @@ public class MandoPlugin extends Plugin {
         return true;
     }
 
-    // Abre un enlace (p. ej. la descarga del APK nuevo) en el navegador del teléfono.
+    // Abre un enlace en el teléfono: la descarga del APK nuevo, o un video para seguir viéndolo
+    // en la app de YouTube / YouTube Music / Crunchyroll (Android elige la app que abre ese enlace).
     @PluginMethod
     public void openUrl(PluginCall call) {
         String url = call.getString("url", "");
-        if (!url.startsWith("https://github.com/D13G0ARJ/mando/")) { call.reject("url"); return; }
+        String host = "";
+        try { host = android.net.Uri.parse(url).getHost(); } catch (Exception ignored) {}
+        boolean ok = url.startsWith("https://github.com/D13G0ARJ/mando/") || (url.startsWith("https://") && host != null &&
+                host.matches("(www\\.|m\\.|music\\.)?youtube\\.com|youtu\\.be|(www\\.)?crunchyroll\\.com"));
+        if (!ok) { call.reject("url"); return; }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -281,7 +346,7 @@ public class MandoPlugin extends Plugin {
             try (DatagramSocket s = new DatagramSocket()) {
                 s.setBroadcast(true);
                 byte[] msg = "MANDO?".getBytes(StandardCharsets.US_ASCII);
-                for (InetAddress destino : destinos()) {
+                for (InetAddress destino : destinos(getContext())) {
                     try { s.send(new DatagramPacket(msg, msg.length, destino, PUERTO_DESCUBRIR)); } catch (Exception ignored) {}
                 }
                 long fin = System.currentTimeMillis() + timeout;
@@ -313,10 +378,10 @@ public class MandoPlugin extends Plugin {
     }
 
     /** Difusión general + la dirección de difusión de la red WiFi actual. */
-    private Set<InetAddress> destinos() {
+    private static Set<InetAddress> destinos(Context ctx) {
         Set<InetAddress> out = new LinkedHashSet<>();
         try {
-            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             Network red = cm.getActiveNetwork();
             LinkProperties lp = red == null ? null : cm.getLinkProperties(red);
             if (lp != null) {

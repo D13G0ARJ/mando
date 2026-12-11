@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Captions, Gauge,
-  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles, Languages,
+  Volume2, VolumeX, Minus, Plus, FastForward, MonitorPlay, Puzzle, ListVideo, ChevronRight, Settings2, Check, X, Clapperboard, Sparkles, Languages, Smartphone,
 } from 'lucide-react';
+import { BannerHandoff } from '../handoff';
 import { useMando, send, toast } from '../conexion';
 import { toque } from '../nativo';
 import { AvisoActualizacion } from '../actualizacion';
@@ -53,6 +54,7 @@ export default function Control({ irA }) {
   return (
     <div className="pantalla control">
       <AvisoActualizacion />
+      <BannerHandoff />
       {np ? <Reproductor np={np} /> : <Vacio ext={ext} online={status === 'online'} irA={irA} />}
       {np?.site === 'crunchyroll' && (
         <button className="fila-atajo" onClick={() => { toque(); irA('explorar', { sitio: 'crunchyroll', vista: { kind: 'cr.episodes', label: 'Episodios' } }); }}>
@@ -196,6 +198,13 @@ function Reproductor({ np }) {
         )}
         <button onClick={() => player('seek', 85)}><FastForward size={20} /><span>+85 s</span></button>
       </div>
+      {['youtube', 'ytmusic', 'crunchyroll'].includes(np.site) && (
+        <button className="fila-atajo seguir-tel" onClick={() => { toque(true); send({ t: 'handoff' }); }}>
+          <Smartphone size={20} />
+          <span className="grow"><b>Seguir en el teléfono</b><small>Pausa la TV y sigue en la app de {sitio.nombre}, en el mismo segundo</small></span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       {hojaIdioma && <HojaIdioma tracks={np.tracks} cerrar={() => setHojaIdioma(false)} />}
       {hojaCalidad && q && <HojaCalidad q={q} sitio={sitio.nombre} cerrar={() => setHojaCalidad(false)} />}
     </>

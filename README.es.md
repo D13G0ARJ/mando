@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="Mando: tu teléfono es el control remoto del PC conectado a la TV" width="100%">
+<img src="docs/hero.es.png" alt="Mando: tu teléfono es el control remoto del PC conectado a la TV" width="100%">
 
 <br>
 
@@ -18,7 +18,62 @@
 
 Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sofá y te levantas cada vez que hay que pausar, saltar un opening o bajar el volumen. Remote Desktop desde el teléfono funciona, pero es lento e incómodo.
 
-**Mando** convierte tu teléfono Android en un control remoto de verdad para ese PC. Sabe qué se está reproduciendo, muestra la portada y la barra de progreso, y te da botones grandes, una cola, tu biblioteca de YouTube y Crunchyroll, un touchpad y un temporizador para dormir. Todo se queda en tu red de casa.
+**Mando** convierte tu teléfono Android en un control remoto de verdad para ese PC. Sabe qué se está reproduciendo, muestra la portada y la barra de progreso, y te da botones grandes, una cola, tu biblioteca de YouTube y Crunchyroll, un touchpad, un temporizador para dormir, un modo fiesta para tus amigos y un resumen de cada mes. Todo se queda en tu red de casa.
+
+<div align="center">
+
+**[⬇ Descargar](#descargas)** · **[Novedades de la 1.9](#novedades-de-la-19)** · **[Funciones](#funciones)** · **[Instalación paso a paso](#instalación-paso-a-paso)**
+
+</div>
+
+## Novedades de la 1.9
+
+<table>
+<tr><td>
+
+### 🎉 Modo fiesta
+Empieza una fiesta desde *Cola* y aparece un QR en una esquina de la TV. Tus amigos lo escanean con la cámara del teléfono, buscan en YouTube **desde el navegador** (sin instalar nada ni crear cuentas) y ponen canciones. Todos ven lo que viene y pueden votar con ❤ para subir una canción. Máximo 3 canciones por invitado, para que nadie se adueñe de la fiesta.
+
+<img src="docs/features/party.png" alt="Modo fiesta: QR en la TV, la página del invitado y la cola del anfitrión" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🔔 Avisos de episodios nuevos
+Mando vigila los anime que sigues en Crunchyroll (tu lista y lo que viste hace poco). Cuando sale un episodio te llega una notificación con su imagen y el botón **Ver en la TV**. En *Explorar → Crunchyroll → Esta semana* ves lo que salió y lo que viene, día por día.
+
+<img src="docs/features/episodes.png" alt="Esta semana en la app y la notificación de episodio nuevo" width="100%">
+
+</td></tr>
+<tr><td>
+
+### ✨ Tu resumen
+Tu propio *Wrapped*, cada mes: horas vistas, tus series, canales y artistas favoritos, tu hora y día favoritos, tu racha y tu día récord. Compártelo como imagen para historias con un toque. Solo cuenta lo que de verdad se reproduce (los anuncios no) y los datos nunca salen de tu PC.
+
+<img src="docs/features/recap.png" alt="Tu resumen: tarjeta en Más, resumen completo e imagen para compartir" width="100%">
+
+</td></tr>
+<tr><td>
+
+### ⏰ Rutinas
+*"De lunes a viernes a las 7:00: enciende el PC y pon mis Me gusta de YouTube Music al 30."* *"Los viernes a las 21:00: abre Crunchyroll donde lo dejé."* *"Todas las noches a las 00:30: suspende el PC."* El teléfono enciende el PC con Wake-on-LAN dos minutos antes, para que todo esté listo a la hora.
+
+<img src="docs/features/routines.png" alt="Lista de rutinas y editor" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 📱 Seguir en el teléfono
+¿Te levantas del sofá? Un toque pausa la TV y abre el mismo video en la app de YouTube, YouTube Music o Crunchyroll de tu teléfono, **en el mismo segundo**. Al volver, *Seguir en la TV* continúa desde donde ibas en el teléfono.
+
+<img src="docs/features/handoff.png" alt="Seguir en el teléfono: de la TV al teléfono" width="100%">
+
+</td></tr>
+</table>
+
+### 🎨 Siete temas
+
+<img src="docs/features/themes.png" alt="Temas Carbón, Cristal, Neón, Atardecer, Abismo, Oro y Sakura" width="100%">
 
 ## Funciones
 
@@ -36,6 +91,11 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 | **Saltos** | Pulsa *Saltar intro* y *Saltar créditos* por ti en Crunchyroll, Netflix y Disney+. Salta patrocinios en YouTube con [SponsorBlock](https://sponsor.ajay.app). |
 | **Volumen** | Con algo sonando, la barra y los **botones de volumen del teléfono** cambian el volumen de ese video (YouTube, YouTube Music, Crunchyroll…) y no el de todo el PC; sin nada sonando, cambian el del PC (se elige en *Más → Reproducción*). Funciona incluso con el teléfono bloqueado. Cambia la salida de sonido (TV, altavoces, audífonos) desde el teléfono. |
 | **Pantalla de bloqueo** | Notificación multimedia con portada, play/pausa, ±10 s y siguiente, sin abrir la app. |
+| **Seguir en el teléfono** | Un toque en *Control* pausa la TV y abre el mismo video en la app de YouTube, YouTube Music o Crunchyroll del teléfono, en el mismo segundo. Al volver, **Seguir en la TV** continúa donde iba el teléfono. |
+| **Episodios nuevos** | Mando vigila los anime que sigues en Crunchyroll (tu lista y lo que viste hace poco) y te avisa con una notificación cuando sale un episodio, con **Ver en la TV**. *Anime → Esta semana* muestra lo que salió y lo que viene. |
+| **Modo fiesta** | *Cola → Modo fiesta* muestra un QR en la TV. Los invitados en tu Wi-Fi lo escanean y añaden videos de YouTube desde el navegador, sin instalar nada, y votan para subir canciones. Hasta 3 canciones por invitado. |
+| **Tu resumen** | *Más → Tu resumen*: horas vistas este mes o año, tus series, canales y artistas favoritos, hora y día favoritos, racha y una imagen tamaño historia para compartir. Solo cuenta cuando algo suena de verdad (sin anuncios) y se guarda en tu PC. |
+| **Rutinas** | Cosas que pasan solas: *"de lunes a viernes a las 7:00 enciende el PC y pon mis Me gusta de YouTube Music al 30"*, *"los viernes a las 21:00 abre Crunchyroll"*, *"a las 00:30 suspende el PC"*. El teléfono envía la señal de encendido 2 minutos antes. |
 | **Touchpad** | Ratón con toque, clic derecho y desplazamiento con dos dedos, mantener para arrastrar, teclado que escribe en el PC y vista previa en vivo de la pantalla. |
 | **Energía** | Temporizador (de 15 min a 2 h, **"al terminar lo que estoy viendo"** o **"después de 2, 3 o 4 episodios"**), suspender, apagar y apagar el monitor. Enciende el PC con **Wake-on-LAN**. |
 | **Conexión sin configurar** | El teléfono encuentra el PC en la red solo. Se empareja una vez con un código de 4 cifras y se reconecta automáticamente, aunque cambie la IP del PC. |
@@ -45,13 +105,19 @@ Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sof
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/control.png" width="200"><br><sub>Reproduciendo</sub></td>
-    <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Cola</sub></td>
+    <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Cola + modo fiesta</sub></td>
+    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime · Esta semana</sub></td>
     <td align="center"><img src="docs/screenshots/search.png" width="200"><br><sub>Búsqueda</sub></td>
-    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Biblioteca</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Biblioteca de YouTube</sub></td>
     <td align="center"><img src="docs/screenshots/touchpad.png" width="200"><br><sub>Touchpad</sub></td>
-    <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Temporizador y ajustes</sub></td>
+    <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Resumen y rutinas</sub></td>
+    <td align="center"><img src="docs/screenshots/recap.png" width="200"><br><sub>Tu resumen</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/routine.png" width="200"><br><sub>Editor de rutinas</sub></td>
+    <td align="center"><img src="docs/screenshots/guest.png" width="200"><br><sub>Página del invitado</sub></td>
     <td align="center" colspan="2"><img src="docs/screenshots/pc.png" width="420"><br><sub>App del PC (vive en la bandeja del sistema)</sub></td>
   </tr>
 </table>
@@ -148,6 +214,7 @@ flowchart LR
 - Un teléfono solo puede conectarse después de escribir el código que aparece en la pantalla del PC. Cada teléfono recibe su propio token, y puedes quitarlo desde la app del PC cuando quieras.
 - El socket de la extensión solo acepta conexiones desde `127.0.0.1` con origen `chrome-extension://`.
 - A SponsorBlock se le consulta por prefijo de hash, así que no sabe qué video estás viendo.
+- Los invitados de una fiesta solo llegan a su página mientras el modo fiesta está activo, con una clave al azar que cambia cada vez. Pueden buscar y añadir videos de YouTube; no pueden controlar nada más.
 
 ## Compilar desde el código
 
@@ -189,11 +256,12 @@ Después ejecuta `./gradlew assembleRelease`. La llave y sus propiedades están 
 mando/
 ├── pc/           App de bandeja (Electron): servidor, emparejamiento, Windows, cola
 │   ├── src/      server.js · win.js (FFI) · queue.js · store.js · youtube.js
-│   └── renderer/ ventana del PC y pantalla del código
+│   │             fiesta.js · stats.js · rutinas.js · novedades.js
+│   └── renderer/ ventana del PC, código, página de la fiesta y su tarjeta en la TV
 ├── extension/    Extensión Manifest V3: control del reproductor, biblioteca, saltos
 ├── movil/        App de Android (Capacitor + React)
 │   ├── src/      pantallas, conexión, puente nativo
-│   └── android/  plugin nativo, servicio MediaSession, proveedor de rutas
+│   └── android/  plugin nativo, servicio MediaSession, proveedor de rutas, alarmas
 ├── tools/        generador de iconos
 └── docs/         imágenes de este README
 ```
@@ -206,6 +274,7 @@ mando/
 | "Falta la extensión del navegador" | Carga la extensión (paso 2) en el navegador donde ves los videos y comprueba que esté activada. |
 | No aparece nada reproduciéndose | La ventana del navegador con el video tiene que estar visible. Chromium no inicia videos en ventanas minimizadas u ocultas. |
 | Los botones de volumen no funcionan bloqueado | Controlan el PC mientras algo se está reproduciendo. En Xiaomi, quita también las restricciones de batería a Mando. |
+| Aparece un momento la barra "Mando started debugging this browser" al poner pantalla completa | Es normal. Si el navegador no está al frente en Windows, Mando entra en pantalla completa con la API de depuración del navegador (un "gesto" real sin quitarle el foco a otro programa ni escribir en él). La barra se va sola al momento. |
 
 ## Aviso
 

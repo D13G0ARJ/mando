@@ -100,3 +100,41 @@ export function alCambiarEspejo(cb) {
   const h = Mando.addListener('espejo', (e) => cb(e));
   return () => { h.then((x) => x.remove()); };
 }
+
+// ---------- Seguir en el teléfono: abre el video en la app de YouTube / Crunchyroll ----------
+export async function abrirEnTelefono(url) {
+  if (!nativo) { window.open(url, '_blank'); return true; }
+  try { await Mando.openUrl({ url }); return true; } catch { return false; }
+}
+
+// ---------- Avisos tocados (episodio nuevo): poner en la TV ----------
+export async function abrirPendiente() {
+  if (!nativo) return null;
+  try { return (await Mando.getPendingOpen()).url || null; } catch { return null; }
+}
+export function alAbrirAviso(cb) {
+  if (!nativo) return () => {};
+  const h = Mando.addListener('abrir', (e) => cb(e.url));
+  return () => { h.then((x) => x.remove()); };
+}
+
+// ---------- Rutinas: el teléfono enciende el PC un par de minutos antes ----------
+export async function programarEncendidos(rutinas, wake) {
+  if (!nativo) return null;
+  try {
+    const r = await Mando.scheduleWake({
+      rutinas: rutinas.filter((x) => x.activa && x.encender).map((x) => ({ id: x.id, hora: x.hora, dias: x.dias })),
+      wake: wake || [],
+    });
+    return r.next || null;
+  } catch { return null; }
+}
+
+// ---------- Compartir una imagen (Tu resumen) ----------
+export async function compartirImagen(dataUrl, texto) {
+  if (!nativo) {
+    const a = document.createElement('a'); a.href = dataUrl; a.download = 'mando-resumen.png'; a.click();
+    return true;
+  }
+  try { await Mando.shareImage({ data: dataUrl, text: texto || '' }); return true; } catch { return false; }
+}

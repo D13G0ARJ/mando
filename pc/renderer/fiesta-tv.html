@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https://i.ytimg.com data:; style-src 'self' 'unsafe-inline'">
+<title>Mando · fiesta</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
+    font: 15px/1.35 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; color: #f2f2f5; }
+  .card { position: absolute; right: 0; bottom: 0; width: 340px; padding: 18px; border-radius: 26px;
+    background: rgba(14, 15, 19, 0.86); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(18px);
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); transition: width .5s cubic-bezier(.2,.8,.2,1), padding .5s, border-radius .5s, transform .5s, opacity .5s; transform-origin: bottom right; }
+  .card.oculta { opacity: 0; transform: scale(.9) translateY(20px); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: linear-gradient(135deg, #ff7a45, #ff4d8d); flex: none; }
+  .top b { display: block; font-size: 16px; letter-spacing: -.01em; }
+  .top small { color: #a3a5b1; }
+  .qr { margin: 14px 0 10px; background: #fff; border-radius: 16px; padding: 10px; transition: width .5s, margin .5s, padding .5s; width: 284px; box-sizing: border-box; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .llamada { font-weight: 650; font-size: 17px; text-align: center; }
+  .url { text-align: center; color: #a3a5b1; font-size: 12px; margin-top: 2px; font-family: 'Cascadia Mono', Consolas, monospace; }
+  .sigue { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+  .sigue img, .sigue .ph { width: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: #22242c; flex: none; }
+  .sigue .t { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sigue .p { font-size: 12px; color: #a3a5b1; }
+  .etq { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #ff8a5c; font-weight: 800; }
+  /* Compacta: solo el QR pequeño y una línea, para no tapar el video. */
+  .card.mini { width: 176px; padding: 12px; border-radius: 22px; }
+  .card.mini .top, .card.mini .url, .card.mini .sigue { display: none; }
+  .card.mini .qr { width: 152px; margin: 0 0 8px; padding: 7px; border-radius: 12px; }
+  .card.mini .llamada { font-size: 13px; }
+  .aviso { position: absolute; right: 0; bottom: calc(100% + 12px); max-width: 340px; padding: 10px 16px; border-radius: 16px; background: linear-gradient(135deg, #ff7a45, #ff4d8d); color: #1b0906; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,.45); opacity: 0; transform: translateY(8px); transition: .35s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aviso.on { opacity: 1; transform: none; }
+  .ancla { position: absolute; right: 0; bottom: 0; }
+</style>
+</head>
+<body>
+  <div class="ancla">
+    <div class="card oculta" id="card">
+      <div class="aviso" id="aviso"></div>
+      <div class="top"><div class="logo">🎉</div><div><b>Modo fiesta</b><small id="gente">Nadie conectado aún</small></div></div>
+      <div class="qr" id="qr"></div>
+      <div class="llamada">Escanea y pon tu música</div>
+      <div class="url" id="url"></div>
+      <div class="sigue" id="sigue" style="display:none">
+        <div id="sigueArte" class="ph"></div>
+        <div style="min-width:0"><div class="etq">Sigue</div><div class="t" id="sigueT"></div><div class="p" id="sigueP"></div></div>
+      </div>
+    </div>
+  </div>
+  <script src="fiesta-tv.js"></script>
+</body>
+</html>

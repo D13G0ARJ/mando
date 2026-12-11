@@ -208,7 +208,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   } else if (msg.type === 'page') {
     e.page = msg.page;
   } else if (msg.type === 'ended') {
-    sendEnded(tab.id, tab.url);
+    // Solo cuenta el video principal de la pestaña (no un anuncio en otro marco, p. ej. en Crunchyroll).
+    const v = e.frames.get(sender.frameId);
+    if (v && v === bestVideo(e) && !v.ad && !(v.duration > 0 && v.duration < 45)) sendEnded(tab.id, tab.url);
     return;
   } else if (msg.type === 'crTracks') {
     e.crTracks = { audio: msg.audio || [], subs: msg.subs || [] };
@@ -227,6 +229,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.type === 'video' && msg.video) qualityWatch(tab.id, e, sender.frameId, msg);
 });
 
+// Si el usuario vuelve a una pestaña que se había dejado atrás, vuelve a contar.
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  const e = tabs.get(tabId);
+  if (e && e.dormant) { e.dormant = false; pushState(true); }
+});
 chrome.tabs.onRemoved.addListener((id) => { if (tabs.delete(id)) pushState(true); });
 chrome.tabs.onUpdated.addListener((id, info) => {
   if (!info.url || !tabs.has(id)) return;
@@ -235,6 +242,7 @@ chrome.tabs.onUpdated.addListener((id, info) => {
   const np = e.lastNp;
   if (np && np.duration > 60 && np.time / np.duration > 0.9 && np.url && np.url !== info.url) sendEnded(id, np.url, info.url);
   e.frames.clear(); e.page = null; e.lastNp = null; e.quality = null; e.crQ = null; e.crTracks = null;
+  e.dormant = false; // se navegó en esa pestaña: lo que ponga ahora vuelve a contar
   if (!siteOf(info.url)) tabs.delete(id);
   pushState(true);
 });
@@ -305,6 +313,7 @@ async function library(kind, arg) {
   try {
     if (kind === 'cr.continue') return await crContinue(crFetch);
     if (kind === 'cr.watchlist') return await crWatchlist(crFetch);
+    if (kind === 'cr.novedades') return await crNovedades(crFetch);
     if (kind === 'cr.search') return await crSearch(crFetch, String(arg || '').slice(0, 100));
     if (kind === 'cr.browse') return await crBrowse(crFetch, String(arg || 'populares'));
     if (kind === 'cr.episodes') {
@@ -349,6 +358,11 @@ async function onServer(m) {
     if (!id) return;
     await focusTab(id).catch(() => {});
     chrome.tabs.sendMessage(id, { mando: true, cmd: 'focusPlayer' }).catch(() => {});
+  } else if (m.t === 'fullscreen') {
+    const id = currentTab || pickCurrent();
+    if (!id) return;
+    if (m.gesto) { if (!(await fullscreenConGesto(id))) send({ t: 'toast', text: FS_FALLO }); return; }
+    await fullscreen(id);
   } else if (m.t === 'win.bounds') {
     // Dónde está la ventana del navegador: ahí se muestra la pantalla del teléfono.
     try {
@@ -392,6 +406,76 @@ async function onServer(m) {
       }
     }
   }
+}
+
+// ---------- Pantalla completa ----------
+// El navegador solo deja entrar en pantalla completa tras un gesto real del usuario.
+// 1) En YouTube, si la pestaña queda con el foco de Windows, el PC pulsa F (el atajo de YouTube).
+// 2) Si no (Windows no dejó pasar el navegador al frente) o en otros sitios, se usa la API de
+//    depuración con "gesto de usuario" sobre la propia página: no depende del foco y nunca escribe
+//    una F en otro programa. Mientras dura (un instante) el navegador muestra un aviso de depuración.
+function fullscreenMain() {
+  if (document.fullscreenElement) { document.exitFullscreen(); return 'salir'; }
+  if (/(^|\.)youtube\.com$/.test(location.hostname) && location.hostname !== 'music.youtube.com') {
+    const b = document.querySelector('#movie_player .ytp-fullscreen-button');
+    if (b) { b.click(); return 'youtube'; }
+  }
+  // El video más grande y, alrededor, el contenedor del reproductor (mismo tamaño: incluye sus controles).
+  let v = null, area = 0;
+  for (const x of document.querySelectorAll('video')) {
+    const r = x.getBoundingClientRect();
+    if (r.width * r.height > area) { v = x; area = r.width * r.height; }
+  }
+  let box = v;
+  if (v) {
+    const vr = v.getBoundingClientRect();
+    for (let p = v.parentElement; p && p !== document.body; p = p.parentElement) {
+      const r = p.getBoundingClientRect();
+      if (r.width > vr.width * 1.15 || r.height > vr.height * 1.3) break;
+      box = p;
+    }
+  } else {
+    // El reproductor está en un marco de otro dominio: pantalla completa al marco.
+    let best = 0;
+    for (const f of document.querySelectorAll('iframe')) {
+      const r = f.getBoundingClientRect();
+      if (r.width * r.height > best && r.width > 300) { box = f; best = r.width * r.height; }
+    }
+  }
+  if (!box) return 'nada';
+  box.requestFullscreen().catch(() => {});
+  return 'video';
+}
+
+async function fullscreenConGesto(tabId) {
+  const t = { tabId };
+  try {
+    await chrome.debugger.attach(t, '1.3');
+  } catch { return false; } // DevTools abiertas en esa pestaña, u otro depurador
+  try {
+    const r = await chrome.debugger.sendCommand(t, 'Runtime.evaluate', {
+      expression: '(' + fullscreenMain.toString() + ')()', userGesture: true, returnByValue: true,
+    });
+    return r?.result?.value && r.result.value !== 'nada';
+  } catch { return false; } finally {
+    setTimeout(() => chrome.debugger.detach(t).catch(() => {}), 300);
+  }
+}
+
+const FS_FALLO = 'No se pudo poner en pantalla completa. Cierra las herramientas de desarrollador de esa pestaña o pulsa F en el touchpad.';
+
+// En YouTube primero se intenta su atajo F: la pestaña pide el foco y el PC comprueba que el navegador
+// esté de verdad al frente antes de pulsarla (si no, vuelve aquí con gesto: true).
+async function fullscreen(tabId) {
+  const e = tabs.get(tabId);
+  await focusTab(tabId).catch(() => {});
+  if (e && e.site === 'youtube') {
+    let r = null;
+    try { r = await chrome.tabs.sendMessage(tabId, { mando: true, cmd: 'focusPlayer' }, { frameId: 0 }); } catch {}
+    if (r && r.focused) { send({ t: 'key', k: 'f' }); return; }
+  }
+  if (await fullscreenConGesto(tabId)) return;
+  send({ t: 'toast', text: FS_FALLO });
 }
 
 // ---------- Volumen del reproductor ----------

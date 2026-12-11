@@ -6,6 +6,7 @@ import {
 import { request, send, useMando, enCola, toast } from '../conexion';
 import { toque, dictar, nativo } from '../nativo';
 import { FilaVideo, HojaCola, maraton } from '../componentes';
+import { EstaSemana } from '../novedades';
 
 const RECIENTES = 'mando.recientes';
 const leerRecientes = () => { try { return JSON.parse(localStorage.getItem(RECIENTES)) || []; } catch { return []; } };
@@ -152,6 +153,7 @@ function Anime({ setVista, abrirAhora }) {
         </button>
       )}
 
+      <EstaSemana alTocar={tocar} />
       <Carrusel kind="cr.continue" titulo="Seguir viendo" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.continue')} />
       <Carrusel kind="cr.watchlist" titulo="Mi lista" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.watchlist')} />
       <Carrusel kind="cr.browse" arg="temporada" titulo="Temporada actual" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'temporada')} />

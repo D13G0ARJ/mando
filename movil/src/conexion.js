@@ -25,6 +25,10 @@ let state = {
   queue: [],
   settings: { autoSkip: false, sponsorBlock: true },
   versions: null,          // { pc, ext, browser, extReloadFailed, update } que informa el PC
+  handoff: null,           // lo que se sigue viendo en el teléfono
+  rutinas: [], destinos: [],
+  fiesta: { activa: false },
+  novedades: null,         // { items, proximos, siguiendo, at } de Crunchyroll
 };
 const subs = new Set();
 function set(patch) { state = { ...state, ...patch }; subs.forEach((f) => f()); }
@@ -74,6 +78,10 @@ export function connect() {
       case 'versions': { const { t, ...v } = m; set({ versions: v }); break; }
       case 'volume': set({ volume: { level: m.level, muted: m.muted, src: m.src || 'pc', app: m.app || '' } }); break;
       case 'timer': set({ timer: m.timer }); break;
+      case 'handoff': set({ handoff: m.handoff }); break;
+      case 'rutinas': set({ rutinas: m.rutinas || [], destinos: m.destinos || state.destinos }); break;
+      case 'fiesta': set({ fiesta: m.fiesta || { activa: false } }); break;
+      case 'novedades': if (m.novedades) set({ novedades: m.novedades }); break;
     }
     handlers.get(m.t)?.forEach((f) => f(m));
   };
@@ -171,7 +179,7 @@ export function olvidarPc() {
   clearTimeout(retryTimer);
   if (ws) { try { ws.close(); } catch {} ws = null; }
   guardarPc(null);
-  set({ pc: null, status: 'idle', np: null, volume: null, timer: null, ext: false, queue: [], versions: null });
+  set({ pc: null, status: 'idle', np: null, volume: null, timer: null, ext: false, queue: [], versions: null, handoff: null, rutinas: [], fiesta: { activa: false }, novedades: null });
 }
 
 export { descubrir };

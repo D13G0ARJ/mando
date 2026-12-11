@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { MonitorPlay, ListVideo, MousePointer2, Compass, SlidersHorizontal, Power } from 'lucide-react';
-import { useMando, connect, reconnectNow, send, onToast, toast, getState } from './conexion';
-import { teclasVolumen, alPulsarVolumen, toque, compartidoPendiente, alCompartir, servicioControles, encenderPc } from './nativo';
+import { useMando, connect, reconnectNow, send, onToast, toast, getState, on } from './conexion';
+import { teclasVolumen, alPulsarVolumen, toque, compartidoPendiente, alCompartir, servicioControles, encenderPc, abrirEnTelefono, abrirPendiente, alAbrirAviso, programarEncendidos } from './nativo';
 import { HojaCola, useToasts } from './componentes';
 import Conectar from './pantallas/Conectar';
 import Control from './pantallas/Control';
@@ -35,7 +35,8 @@ export function useAjuste(clave, inicial) {
 }
 
 export default function App() {
-  const { pc, status, queue } = useMando();
+  const { pc, status, queue, rutinas } = useMando();
+  const [porAbrir, setPorAbrir] = useState(null); // aviso tocado: se pone en la TV al conectar
   const [tab, setTabRaw] = useState('control');
   const [nav, setNav] = useState(null); // { sitio, vista, k } para abrir Explorar en un lugar concreto
   const setTab = (t, destino) => { setTabRaw(t); setNav(destino ? { ...destino, k: Date.now() } : null); };
@@ -76,6 +77,30 @@ export default function App() {
     compartidoPendiente().then((s) => s && setCompartido(s));
     return alCompartir((s) => setCompartido(s));
   }, []);
+
+  // "Seguir en el teléfono": el PC pausa la TV y manda el enlace con el segundo exacto.
+  useEffect(() => on('handoff.abrir', async (m) => {
+    if (!(await abrirEnTelefono(m.url))) toast('No se pudo abrir en el teléfono');
+  }), []);
+
+  // Aviso de episodio nuevo tocado: se pone en la TV.
+  useEffect(() => {
+    abrirPendiente().then((u) => u && setPorAbrir(u));
+    return alAbrirAviso((u) => setPorAbrir(u));
+  }, []);
+  useEffect(() => {
+    if (!porAbrir || status !== 'online') return;
+    send({ t: 'open', url: porAbrir });
+    toast('Poniéndolo en la TV');
+    setPorAbrir(null);
+    setTab('control');
+  }, [porAbrir, status]);
+
+  // Rutinas que encienden el PC: el teléfono programa la señal de encendido.
+  const claveRutinas = JSON.stringify((rutinas || []).filter((r) => r.activa && r.encender).map((r) => [r.hora, r.dias]));
+  useEffect(() => {
+    if (pc && pc.wake && pc.wake.length) programarEncendidos(rutinas || [], pc.wake);
+  }, [claveRutinas, pc?.wake?.length]);
 
   if (!pc) return <Conectar />;
 

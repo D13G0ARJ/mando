@@ -12,12 +12,22 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MandoPlugin.class);
         super.onCreate(savedInstanceState);
         recibirCompartido(getIntent());
+        recibirAbrir(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         recibirCompartido(intent);
+        recibirAbrir(intent);
+    }
+
+    // Toque en un aviso (episodio nuevo): la app lo pone en la TV.
+    private void recibirAbrir(Intent intent) {
+        if (intent == null || !MandoService.ABRIR.equals(intent.getAction())) return;
+        String url = intent.getStringExtra("url");
+        intent.setAction(Intent.ACTION_MAIN);
+        if (url != null && url.startsWith("https://")) MandoPlugin.abrirEnTv(url);
     }
 
     // "Compartir → Mando": guarda el texto/enlace para que la app lo procese.

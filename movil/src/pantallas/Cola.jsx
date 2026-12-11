@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { GripVertical, Trash2, Play, ListVideo, Share2, Compass, SkipForward } from 'lucide-react';
+import { GripVertical, Trash2, Play, ListVideo, Share2, Compass, SkipForward, Heart } from 'lucide-react';
+import { TarjetaFiesta } from '../fiesta';
 import { useMando, send } from '../conexion';
 import { toque } from '../nativo';
 
@@ -49,6 +50,7 @@ export default function Cola({ irA }) {
   if (!queue.length) {
     return (
       <div className="pantalla cola">
+        <TarjetaFiesta />
         <div className="vacio">
           <div className="vacio-ico"><ListVideo size={30} /></div>
           <h2>La cola está vacía</h2>
@@ -65,6 +67,7 @@ export default function Cola({ irA }) {
 
   return (
     <div className="pantalla cola">
+      <TarjetaFiesta />
       <div className="cola-cab">
         <div>
           <h2>A continuación</h2>
@@ -90,7 +93,10 @@ export default function Cola({ irA }) {
                 </div>
                 <div className="grow">
                   <b>{v.title}</b>
-                  <small>{v.channel || (v.site === 'crunchyroll' ? 'Crunchyroll' : v.site === 'youtube' ? 'YouTube' : '')}</small>
+                  <small>
+                    {v.por ? <span className="cola-por">de {v.por}</span> : (v.channel || (v.site === 'crunchyroll' ? 'Crunchyroll' : v.site === 'youtube' ? 'YouTube' : ''))}
+                    {v.votos > 0 && <span className="cola-votos"><Heart size={11} fill="currentColor" />{v.votos}</span>}
+                  </small>
                 </div>
               </button>
               <button className="cola-quitar" onClick={() => { toque(); send({ t: 'queue.remove', qid: v.qid }); }} aria-label="Quitar"><Trash2 size={18} /></button>

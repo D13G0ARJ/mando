@@ -45,6 +45,8 @@
     let best = null, bestArea = 0;
     for (const v of list) {
       if (!(v.duration > 0) && v.readyState === 0) continue;
+      // Las vistas previas de YouTube (al pasar el ratón por una miniatura) no son "lo que se está viendo".
+      if (SITE === 'youtube' && v.closest('ytd-video-preview, #video-preview, #inline-preview-player, ytd-thumbnail, ytd-rich-grid-media')) continue;
       const r = v.getBoundingClientRect();
       const area = r.width * r.height;
       if (area > bestArea) { best = v; bestArea = area; }
@@ -213,6 +215,9 @@
     if (SITE !== 'youtube' || !settings.sponsorBlock || !sb.segs.length || document.querySelector('#movie_player.ad-showing')) { lastT = v.currentTime; return; }
     const t = v.currentTime;
     for (const s of sb.segs) {
+      // Un tramo que llega hasta el final (pantallas finales) no se salta: saltarlo terminaría el video
+      // y YouTube pasaría solo al siguiente.
+      if (v.duration > 0 && s.end >= v.duration - 2) continue;
       // Solo al "entrar" reproduciendo en el tramo: si el usuario salta adentro a propósito, se respeta.
       if (t >= s.start && t < s.end - 0.3 && lastT < s.start + 0.6 && lastT <= t && t - lastT < 2) {
         v.currentTime = s.end;
@@ -300,6 +305,8 @@
   const onEnded = () => {
     // Un anuncio de YouTube que termina no cuenta.
     if (SITE === 'youtube' && document.querySelector('#movie_player.ad-showing')) return;
+    // Un video corto que termina (anuncios de otros sitios, vistas previas) tampoco.
+    if (current && current.duration > 0 && current.duration < 45) return;
     report(true);
     post({ type: 'ended' });
   };
@@ -542,6 +549,8 @@
       case 'crQuality': if (SITE === 'crunchyroll' && v) crQuality(msg.v); break;
       case 'captions': if (SITE === 'youtube') click(document.querySelector('#movie_player .ytp-subtitles-button')); break;
       case 'focusPlayer':
+        // Responde si la página tiene el foco de Windows: solo así una tecla simulada llega aquí.
+        if (IS_TOP) setTimeout(() => reply({ focused: document.hasFocus() }), 150);
         if (v) {
           const box = SITE === 'youtube' ? document.querySelector('#movie_player') : v;
           box.setAttribute('tabindex', box.getAttribute('tabindex') || '-1');
@@ -553,5 +562,6 @@
         break;
     }
     setTimeout(() => report(true), 250);
+    if (msg.cmd === 'focusPlayer' && IS_TOP) return true; // la respuesta llega después
   });
 })();

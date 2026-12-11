@@ -267,8 +267,37 @@ function wakeScreen() { mouseMove(1, 0); mouseMove(-1, 0); }
 function sleep() { SetSuspendState(0, 0, 0); }
 function shutdown() { execFile('shutdown', ['/s', '/t', '0'], { windowsHide: true }); }
 
+// ---------- Ventana al frente ----------
+// Qué programa tiene de verdad el foco de Windows (p. ej. "brave.exe"): una tecla simulada va ahí.
+const kernel32 = koffi.load('kernel32.dll');
+const GetForegroundWindow = user32.func('intptr __stdcall GetForegroundWindow()');
+const GetWindowThreadProcessId = user32.func('uint32 __stdcall GetWindowThreadProcessId(intptr hWnd, _Out_ uint32 *pid)');
+const OpenProcess = kernel32.func('intptr __stdcall OpenProcess(uint32 access, int inherit, uint32 pid)');
+const QueryFullProcessImageNameW = kernel32.func('int __stdcall QueryFullProcessImageNameW(intptr h, uint32 flags, _Out_ uint16 *buf, _Inout_ uint32 *size)');
+const CloseHandle = kernel32.func('int __stdcall CloseHandle(intptr h)');
+function foregroundExe() {
+  try {
+    const hwnd = GetForegroundWindow();
+    if (!hwnd) return '';
+    const pid = [0];
+    GetWindowThreadProcessId(hwnd, pid);
+    if (!pid[0]) return '';
+    const h = OpenProcess(0x1000, 0, pid[0]); // PROCESS_QUERY_LIMITED_INFORMATION
+    if (!h) return '';
+    try {
+      const buf = new Uint16Array(1024);
+      const size = [1024];
+      if (!QueryFullProcessImageNameW(h, 0, buf, size)) return '';
+      const path = String.fromCharCode(...buf.subarray(0, size[0]));
+      return path.split('\\').pop().toLowerCase();
+    } finally { CloseHandle(h); }
+  } catch { return ''; }
+}
+const NAVEGADORES_EXE = ['brave.exe', 'chrome.exe', 'msedge.exe', 'opera.exe', 'vivaldi.exe', 'chromium.exe'];
+const navegadorAlFrente = () => NAVEGADORES_EXE.includes(foregroundExe());
+
 module.exports = {
   mouseMove, mouseClick, mouseButton, mouseScroll, keyTap, typeText, KEYS,
   getVolume, setVolume, setMute, monitorOff, wakeScreen, sleep, shutdown,
-  listOutputs, setOutput,
+  listOutputs, setOutput, foregroundExe, navegadorAlFrente,
 };

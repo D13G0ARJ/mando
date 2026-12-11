@@ -222,3 +222,88 @@ async function crSeriesOfEpisode(fetcher, episodeId) {
   const o = (j.data || [])[0] || {};
   return { seriesId: o.episode_metadata?.series_id, seasonId: o.episode_metadata?.season_id };
 }
+
+/* ---------- Novedades: episodios nuevos de las series que sigues ---------- */
+// "Que sigues" = tu lista de Crunchyroll + lo que viste en los últimos 45 días.
+// Por cada serie se mira su temporada más reciente: lo estrenado en los últimos 8 días y,
+// si sigue en emisión, cuándo sale el próximo (la fecha exacta si Crunchyroll ya la publica,
+// o una semana después del último, marcada como estimada).
+const crNovCache = new Map(); // seriesId -> { t, datos }
+const DIA_MS = 86400000;
+
+function crFechaEp(e) {
+  const f = e.premium_available_date || e.availability_starts || e.episode_air_date;
+  const t = f ? Date.parse(f) : NaN;
+  return Number.isFinite(t) && t < Date.parse('9000-01-01') ? t : null;
+}
+
+async function crUltimaTemporada(fetcher, sid) {
+  const seasons = (await crApi(fetcher, `/content/v2/cms/series/${sid}/seasons`)).data || [];
+  if (!seasons.length) return null;
+  // Las versiones dobladas salen como temporadas aparte: se prefiere la original.
+  const orig = seasons.filter((s) => !s.is_dubbed || s.audio_locale === 'ja-JP');
+  const lista = orig.length ? orig : seasons;
+  return lista.reduce((a, b) => ((b.season_sequence_number || b.season_number || 0) >= (a.season_sequence_number || a.season_number || 0) ? b : a));
+}
+
+async function crSerieNovedades(fetcher, sid) {
+  const c = crNovCache.get(sid);
+  if (c && Date.now() - c.t < 30 * 60000) return c.datos;
+  const season = await crUltimaTemporada(fetcher, sid);
+  let datos = { recientes: [], proximo: null };
+  if (season) {
+    const eps = (await crApi(fetcher, `/content/v2/cms/seasons/${season.id}/episodes`)).data || [];
+    const ahora = Date.now();
+    const conFecha = eps.map((e) => ({ e, t: crFechaEp(e) })).filter((x) => x.t);
+    const salidos = conFecha.filter((x) => x.t <= ahora).sort((a, b) => b.t - a.t);
+    const futuros = conFecha.filter((x) => x.t > ahora).sort((a, b) => a.t - b.t);
+    const serie = eps[0]?.series_title || season.title || '';
+    datos.recientes = salidos.filter((x) => ahora - x.t < 8 * DIA_MS).map((x) => ({
+      ...crEpisode({ ...x.e, episode_metadata: { ...x.e, series_title: serie } }, { seriesId: sid }),
+      fecha: x.t, serie,
+    }));
+    const ult = salidos[0];
+    if (futuros[0]) {
+      const f = futuros[0];
+      datos.proximo = { serie, seriesId: sid, episodio: f.e.episode_number ?? null, fecha: f.t, estimado: false, thumb: crImg(f.e.images) || '' };
+    } else if (ult && ahora - ult.t < 9 * DIA_MS) {
+      // Sigue en emisión: normalmente sale uno por semana, el mismo día y a la misma hora.
+      datos.proximo = { serie, seriesId: sid, episodio: ult.e.episode_number != null ? ult.e.episode_number + 1 : null, fecha: ult.t + 7 * DIA_MS, estimado: true, thumb: crImg(ult.e.images) || '' };
+    }
+  }
+  crNovCache.set(sid, { t: Date.now(), datos });
+  return datos;
+}
+
+async function crNovedades(fetcher) {
+  const [wl, hist] = await Promise.all([
+    crApi(fetcher, '/content/v2/discover/{account}/watchlist?order=desc&n=100').catch(() => ({ data: [] })),
+    crApi(fetcher, '/content/v2/discover/{account}/history?page_size=100').catch(() => ({ data: [] })),
+  ]);
+  const series = new Set();
+  for (const d of wl.data || []) {
+    const p = d.panel || d;
+    const sid = p.type === 'series' ? p.id : p.episode_metadata?.series_id;
+    if (sid) series.add(sid);
+  }
+  for (const d of hist.data || []) {
+    const p = d.panel || d;
+    const visto = Date.parse(d.date_played || '') || 0;
+    const sid = p.episode_metadata?.series_id;
+    if (sid && (!visto || Date.now() - visto < 45 * DIA_MS)) series.add(sid);
+  }
+  const ids = [...series].slice(0, 30);
+  const recientes = [], proximos = [];
+  // De a 4 a la vez, para no saturar a Crunchyroll.
+  for (let i = 0; i < ids.length; i += 4) {
+    const res = await Promise.all(ids.slice(i, i + 4).map((sid) => crSerieNovedades(fetcher, sid).catch(() => null)));
+    for (const r of res) {
+      if (!r) continue;
+      recientes.push(...r.recientes);
+      if (r.proximo) proximos.push(r.proximo);
+    }
+  }
+  recientes.sort((a, b) => b.fecha - a.fecha);
+  proximos.sort((a, b) => a.fecha - b.fecha);
+  return { items: recientes, proximos: proximos.filter((p) => p.fecha - Date.now() < 8 * DIA_MS), siguiendo: ids.length, title: 'Esta semana' };
+}

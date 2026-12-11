@@ -18,7 +18,62 @@
 
 If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll from the couch and get up every time you need to pause, skip an intro or turn the volume down. Remote Desktop from the phone works, but it is slow and fiddly.
 
-**Mando** turns your Android phone into a real remote for that PC. It knows what is playing, shows the cover and the progress bar, and gives you big buttons, a queue, your YouTube and Crunchyroll library, a touchpad and a sleep timer. Everything stays on your home network.
+**Mando** turns your Android phone into a real remote for that PC. It knows what is playing, shows the cover and the progress bar, and gives you big buttons, a queue, your YouTube and Crunchyroll library, a touchpad, a sleep timer, a party mode for your friends and a monthly recap. Everything stays on your home network.
+
+<div align="center">
+
+**[⬇ Download](#download)** · **[What's new in 1.9](#whats-new-in-19)** · **[Features](#features)** · **[Install, step by step](#installation-step-by-step)**
+
+</div>
+
+## What's new in 1.9
+
+<table>
+<tr><td>
+
+### 🎉 Party mode
+Start a party from *Queue* and a QR code appears in the corner of the TV. Friends scan it with their phone camera, search YouTube **right in their browser** (no app, no account) and add songs. Everyone sees what's next and can ❤ vote to move a song up. Up to 3 songs per guest, so nobody hijacks the party.
+
+<img src="docs/features/party.png" alt="Party mode: QR code on the TV, the guest page and the host's queue" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🔔 New episode alerts
+Mando keeps an eye on the anime you follow on Crunchyroll (your list and what you watched lately). When a new episode is out you get a notification with its artwork and a **Watch on the TV** button. *Explore → Crunchyroll → This week* shows what came out and what airs next, day by day.
+
+<img src="docs/features/episodes.png" alt="This week in the app and the new episode notification" width="100%">
+
+</td></tr>
+<tr><td>
+
+### ✨ Your recap
+Your own *Wrapped*, every month: hours watched, your top series, channels and artists, your favourite hour and day, your streak and your record day. Share it as a story-sized image in one tap. Only real playback counts (ads don't), and the numbers never leave your PC.
+
+<img src="docs/features/recap.png" alt="Your recap: card in More, full recap and shareable image" width="100%">
+
+</td></tr>
+<tr><td>
+
+### ⏰ Routines
+*"Weekdays at 7:00: turn the PC on and play my YouTube Music likes at volume 30."* *"Fridays at 21:00: open Crunchyroll where I left off."* *"Every night at 00:30: put the PC to sleep."* Your phone wakes the PC with Wake-on-LAN two minutes early, so everything is ready on time.
+
+<img src="docs/features/routines.png" alt="Routines list and editor" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 📱 Continue on your phone
+Leaving the couch? One tap pauses the TV and opens the same video in the YouTube, YouTube Music or Crunchyroll app on your phone, **at the same second**. Back home, *Continue on the TV* picks up from where the phone got to.
+
+<img src="docs/features/handoff.png" alt="Continue on your phone: from the TV to the phone" width="100%">
+
+</td></tr>
+</table>
+
+### 🎨 Seven themes
+
+<img src="docs/features/themes.png" alt="Carbón, Cristal, Neón, Atardecer, Abismo, Oro and Sakura themes" width="100%">
 
 ## Features
 
@@ -36,6 +91,11 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 | **Skips** | Automatically presses *Skip intro* and *Skip credits* on Crunchyroll, Netflix and Disney+. Skips sponsors on YouTube with [SponsorBlock](https://sponsor.ajay.app). |
 | **Volume** | While something plays, the slider and the phone's **volume buttons** change the volume of that video (YouTube, YouTube Music, Crunchyroll…) instead of the whole PC; with nothing playing they change the PC volume (switch it in *More → Playback*). Works even with the phone locked. Switch the audio output (TV, speakers, headphones) from the phone. |
 | **Lock screen** | Media notification with artwork, play/pause, ±10 s and next, so you never need to open the app. |
+| **Continue on the phone** | One tap in *Control* pauses the TV and opens the same video in the YouTube, YouTube Music or Crunchyroll app on your phone, at the same second. When you come back, **Continue on the TV** picks up where the phone should be. |
+| **New episodes** | Mando watches the anime you follow on Crunchyroll (your list and what you watched recently) and sends a notification when a new episode is out, with **Watch on the TV**. *Anime → This week* shows what came out and what is coming next. |
+| **Party mode** | *Queue → Party mode* shows a QR on the TV. Guests on your Wi-Fi scan it and add YouTube videos from their browser, no app needed, and vote to move songs up. Up to 3 songs per guest. |
+| **Your recap** | *More → Your recap*: hours watched this month or year, top series, channels and artists, favourite hour and day, streak, and a story-sized image to share. Counted only while something really plays (no ads), stored on your PC. |
+| **Routines** | Things that happen on their own: *"weekdays at 7:00 turn the PC on, play my YouTube Music likes at volume 30"*, *"Fridays at 21:00 open Crunchyroll"*, *"at 00:30 put the PC to sleep"*. The phone sends the Wake-on-LAN signal 2 minutes before. |
 | **Touchpad** | Mouse with tap, two-finger right click and scroll, press-and-hold to drag, a keyboard that types on the PC, and an optional live preview of the PC screen. |
 | **Power** | Sleep timer (15 min to 2 h, **"when this video ends"** or **"after 2, 3 or 4 episodes"**), sleep, shut down, turn off the monitor. Wake the PC with **Wake-on-LAN**. |
 | **Zero setup networking** | The phone finds the PC on the LAN by itself. You pair once with a 4-digit code and it reconnects automatically, even if the PC's IP changes. |
@@ -45,13 +105,19 @@ If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll fro
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/control.png" width="200"><br><sub>Now playing</sub></td>
-    <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Queue</sub></td>
+    <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Queue + party mode</sub></td>
+    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime · This week</sub></td>
     <td align="center"><img src="docs/screenshots/search.png" width="200"><br><sub>Search</sub></td>
-    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Library</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>YouTube library</sub></td>
     <td align="center"><img src="docs/screenshots/touchpad.png" width="200"><br><sub>Touchpad</sub></td>
-    <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Timer and settings</sub></td>
+    <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Recap and routines</sub></td>
+    <td align="center"><img src="docs/screenshots/recap.png" width="200"><br><sub>Your recap</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/routine.png" width="200"><br><sub>Routine editor</sub></td>
+    <td align="center"><img src="docs/screenshots/guest.png" width="200"><br><sub>Party guest page</sub></td>
     <td align="center" colspan="2"><img src="docs/screenshots/pc.png" width="420"><br><sub>PC app (lives in the system tray)</sub></td>
   </tr>
 </table>
@@ -151,6 +217,7 @@ flowchart LR
 - A phone can only connect after you type the code shown on the PC's screen. Each phone gets its own token, and you can revoke it from the PC app at any time.
 - The extension socket only accepts connections from `127.0.0.1` with a `chrome-extension://` origin.
 - SponsorBlock is queried by hash prefix, so the video you are watching isn't revealed to it.
+- Party guests only reach the party page while party mode is on, with a random key that changes every time. They can search and add YouTube videos; they cannot control anything else.
 
 ## Build from source
 
@@ -192,11 +259,12 @@ Then run `./gradlew assembleRelease`. The keystore and its properties are git-ig
 mando/
 ├── pc/           Electron tray app: server, pairing, Windows integration, queue
 │   ├── src/      server.js · win.js (FFI) · queue.js · store.js · youtube.js
-│   └── renderer/ PC window and the pairing-code screen
+│   │             fiesta.js · stats.js · rutinas.js · novedades.js
+│   └── renderer/ PC window, pairing code, party page and its TV card
 ├── extension/    Manifest V3 extension: player control, library, skips
 ├── movil/        Android app (Capacitor + React)
 │   ├── src/      screens, connection, native bridge
-│   └── android/  native plugin, MediaSession service, route provider
+│   └── android/  native plugin, MediaSession service, route provider, alarms
 ├── tools/        icon generator
 └── docs/         images for this README
 ```
@@ -209,6 +277,7 @@ mando/
 | "Missing browser extension" | Load the extension (step 2) in the browser you watch in, and make sure it is enabled. |
 | Nothing shows as playing | The video's browser window must be visible. Chromium doesn't start media in minimized or hidden windows. |
 | Volume buttons don't work when locked | They control the PC while something is playing. On Xiaomi phones, also turn off battery restrictions for Mando. |
+| A "Mando started debugging this browser" bar flashes on fullscreen | Normal. When the browser is not in front on Windows, Mando enters fullscreen through the browser's debugging API (a real "gesture" without stealing focus or typing in other programs). The bar goes away by itself after a moment. |
 
 ## Disclaimer
 

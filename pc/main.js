@@ -84,6 +84,32 @@ async function abrirEspejo(info) {
 }
 const aEspejo = (canal, dato) => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.webContents.send(canal, dato); };
 
+// ---------- Modo fiesta: tarjeta con el QR en una esquina de la TV ----------
+// No recibe clics ni el foco: queda encima del video sin molestar.
+let fiestaWin = null, fiestaDato = null;
+async function mostrarFiesta(e) {
+  fiestaDato = e;
+  if (!e || !e.activa) { if (fiestaWin && !fiestaWin.isDestroyed()) fiestaWin.close(); return; }
+  if (fiestaWin && !fiestaWin.isDestroyed()) { fiestaWin.webContents.send('fiesta', e); return; }
+  const b = await server.ventanaNavegador();
+  let d = screen.getPrimaryDisplay();
+  if (b && b.width) d = screen.getDisplayNearestPoint({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) });
+  const w = 400, h = 660, margen = 36;
+  fiestaWin = new BrowserWindow({
+    x: d.bounds.x + d.bounds.width - w - margen, y: d.bounds.y + d.bounds.height - h - margen, width: w, height: h,
+    frame: false, transparent: true, resizable: false, movable: false, focusable: false, skipTaskbar: true, show: false,
+    hasShadow: false, title: 'Mando · fiesta',
+    webPreferences: { preload: path.join(__dirname, 'fiesta-preload.js'), sandbox: true, backgroundThrottling: false },
+  });
+  fiestaWin.setAlwaysOnTop(true, 'screen-saver');
+  fiestaWin.setIgnoreMouseEvents(true);
+  fiestaWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  fiestaWin.loadFile(path.join(__dirname, 'renderer', 'fiesta-tv.html'));
+  fiestaWin.webContents.once('did-finish-load', () => { if (fiestaWin && fiestaDato) fiestaWin.webContents.send('fiesta', fiestaDato); });
+  fiestaWin.once('ready-to-show', () => { if (fiestaWin) fiestaWin.showInactive(); });
+  fiestaWin.on('closed', () => { fiestaWin = null; });
+}
+
 function showPairWindow(req) {
   if (pairWin) pairWin.close();
   const d = screen.getPrimaryDisplay().workArea;
@@ -188,6 +214,7 @@ app.whenReady().then(() => {
   server.on('espejo-inicio', (info) => { abrirEspejo(info).catch((e) => console.error(e)); });
   server.on('espejo-datos', (buf) => aEspejo('espejo-datos', buf));
   server.on('espejo-tam', (t) => aEspejo('espejo-tam', t));
+  server.on('fiesta', (e) => { mostrarFiesta(e).catch((err) => console.error(err)); });
   server.on('espejo-fin', () => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.close(); });
   ipcMain.on('espejo-clave', () => server.espejoEnviar({ t: 'clave' }));
   ipcMain.on('espejo-cerrar', () => { if (espejoWin && !espejoWin.isDestroyed()) espejoWin.close(); });
