@@ -18,15 +18,62 @@
 
 If your PC is plugged into the TV, you probably watch YouTube or Crunchyroll from the couch and get up every time you need to pause, skip an intro or turn the volume down. Remote Desktop from the phone works, but it is slow and fiddly.
 
-**Mando** turns your Android phone into a real remote for that PC. It knows what is playing, shows the cover and the progress bar, and gives you big buttons, a queue, your YouTube and Crunchyroll library, a touchpad, a sleep timer, a party mode for your friends and a monthly recap. Everything stays on your home network.
+**Mando** turns your Android phone into a real remote for that PC. It knows what is playing, shows the cover and the progress bar, and gives you big buttons, a queue, your YouTube and Crunchyroll library, voice commands, a home screen widget, a touchpad, a sleep timer, a party mode for your friends and a monthly recap. Everything stays on your home network.
 
 <div align="center">
 
-**[⬇ Download](#download)** · **[What's new in 1.9](#whats-new-in-19)** · **[Features](#features)** · **[Install, step by step](#installation-step-by-step)**
+**[⬇ Download](#download)** · **[What's new in 1.10](#whats-new-in-110)** · **[Features](#features)** · **[Install, step by step](#installation-step-by-step)**
 
 </div>
 
-## What's new in 1.9
+## What's new in 1.10
+
+<table>
+<tr><td>
+
+### 🎙️ Tell it what to do
+Tap the microphone and say it: *"Pon One Piece episodio 1000"* finds that exact episode and plays it on the TV. Pause, skip, volume, sleep timer, search, *save it for later*… more than sixty phrasings are covered by tests. You can also type the order. Voice commands are in Spanish for now.
+
+<img src="docs/features/voice.png" alt="Voice command sheet and example orders" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🎲 What should I watch?
+*¿Qué veo hoy?* gives you **three ideas and the reason for each one**: the episode you left halfway, the next one in your series, something you saved for later. Tell it you have 20 or 45 minutes and it only suggests what fits.
+
+<img src="docs/features/tonight.png" alt="What to watch: button in Explore and the three suggestions" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 👍 YouTube without touching the PC
+Like, **Watch later**, save to any of your playlists and subscribe, from *Control*. Tap the channel name to open **its page**: videos, live streams and playlists, ready to play or queue.
+
+<img src="docs/features/youtube.png" alt="YouTube actions, channel page and playlists" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🎭 Anime by genre, dubbed
+Sixteen genres on Crunchyroll and a **Doblado al español** filter that only leaves series with a Spanish dub. Sort by popular, new or this season, and keep scrolling.
+
+<img src="docs/features/genres.png" alt="Crunchyroll genres and the dubbed filter" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 📲 Widget and quick button
+Pause, ±10 s, next, volume and microphone **from your home screen**, plus a quick-settings tile that pauses the TV with one swipe. No need to open the app. Add them from *More → Atajos*.
+
+<img src="docs/features/widget.png" alt="Home screen widget and quick settings tile" width="100%">
+
+</td></tr>
+</table>
+
+**Also:** Explore remembers the list you were in and where you had scrolled to, so going to *Control* and back no longer sends you to the top.
+
+## More highlights
 
 <table>
 <tr><td>
@@ -82,8 +129,12 @@ Leaving the couch? One tap pauses the TV and opens the same video in the YouTube
 | **Now playing** | Title, artwork, progress and seeking for whatever is playing in the browser. Play/pause, ±10 s, previous/next, fullscreen, captions, speed, +85 s. Double-tap the artwork to skip 10 s, swipe it to seek. |
 | **Quality** | Pick the video quality from the phone. On YouTube (1080p, 720p…) your choice is remembered and applied to the next videos. On Crunchyroll: *Highest available*, *Moderate* or *Data saver*. |
 | **Queue** | Add videos from search, from your library or from the Android share sheet (*Share → Ver en la TV* in the YouTube app). Play now, play next or add to the end. Drag to reorder. The next video starts automatically when the current one ends. |
-| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Home feed, Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. Lists keep loading as you scroll, on YouTube and Crunchyroll. |
-| **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. **Marathon mode** plays a whole season (or from the episode you pick) back to back. Switch **audio and subtitles** (Japanese, Latin American dub…) from the phone. |
+| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Home feed, Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. Lists keep loading as you scroll, on YouTube and Crunchyroll, and Explore remembers where you were. |
+| **YouTube actions** | Like, Watch later, save to a playlist and subscribe from the phone. Tap the channel name to browse its videos, live streams and playlists. |
+| **What to watch** | *Explore → ¿Qué veo hoy?*: three suggestions with their reason, based on what you left halfway, your series, your subscriptions and the time you have. Worked out on your PC. |
+| **Voice commands** | The microphone at the top (or in the widget): play a series and episode, search, pause, skip, volume, timers, save for later… In Spanish. |
+| **Widget and quick tile** | Controls on the home screen and a quick-settings button that pauses the TV, without opening the app. |
+| **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Browse **by genre** and filter by **Spanish dub**. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. **Marathon mode** plays a whole season (or from the episode you pick) back to back. Switch **audio and subtitles** (Japanese, Latin American dub…) from the phone. |
 | **Music and streaming** | **YouTube Music** (search, Explore, Library, Liked, History; next/previous song from the phone), **Netflix** and **Disney+** shortcuts that open on the TV. Videos always open in the browser that has the extension, even if it was closed (choose it in the PC app: *Settings → Open videos in*). |
 | **Themes** | Seven themes in *More → Theme*: Carbón, **Cristal** and **Atardecer** (glassmorphism), **Neón**, Abismo, Oro and **Sakura** (light). |
 | **Phone screen on the TV** | *More → Show my screen on the TV* mirrors the phone live, with sound on Android 10+. Stop it from the phone, the notification, **Esc** or a double-click on the PC. |
@@ -106,11 +157,11 @@ Leaving the couch? One tap pauses the TV and opens the same video in the YouTube
   <tr>
     <td align="center"><img src="docs/screenshots/control.png" width="200"><br><sub>Now playing</sub></td>
     <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Queue + party mode</sub></td>
-    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime · This week</sub></td>
+    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime by genre</sub></td>
     <td align="center"><img src="docs/screenshots/search.png" width="200"><br><sub>Search</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>YouTube library</sub></td>
+    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Explore YouTube</sub></td>
     <td align="center"><img src="docs/screenshots/touchpad.png" width="200"><br><sub>Touchpad</sub></td>
     <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Recap and routines</sub></td>
     <td align="center"><img src="docs/screenshots/recap.png" width="200"><br><sub>Your recap</sub></td>
@@ -119,6 +170,12 @@ Leaving the couch? One tap pauses the TV and opens the same video in the YouTube
     <td align="center"><img src="docs/screenshots/routine.png" width="200"><br><sub>Routine editor</sub></td>
     <td align="center"><img src="docs/screenshots/guest.png" width="200"><br><sub>Party guest page</sub></td>
     <td align="center" colspan="2"><img src="docs/screenshots/pc.png" width="420"><br><sub>PC app (lives in the system tray)</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tonight.png" width="200"><br><sub>What to watch</sub></td>
+    <td align="center"><img src="docs/screenshots/voice.png" width="200"><br><sub>Voice commands</sub></td>
+    <td align="center"><img src="docs/screenshots/channel.png" width="200"><br><sub>YouTube channel</sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -169,7 +226,7 @@ You need the extension in the browser where you watch videos.
 That's it. Play something in the browser and it shows up on the phone.
 
 > [!TIP]
-> On Xiaomi, Redmi and POCO phones, go to *Settings → Apps → Mando → Battery saver* and choose **No restrictions**. Otherwise MIUI/HyperOS may stop the lock-screen controls in the background.
+> If the widget doesn't add itself, long-press the home screen → *Widgets* → **Mando**. On Xiaomi, Redmi and POCO phones, go to *Settings → Apps → Mando → Battery saver* and choose **No restrictions**. Otherwise MIUI/HyperOS may stop the lock-screen controls in the background.
 
 ### Updating
 
@@ -208,7 +265,7 @@ flowchart LR
 ```
 
 - **PC app** (`pc/`, Electron). Runs the local server, shows the pairing code and talks to Windows through [koffi](https://koffi.dev): `SendInput` for mouse and keyboard, Core Audio COM for volume and outputs, power management for sleep and shutdown. It also stores the queue.
-- **Extension** (`extension/`, Manifest V3). Finds the `<video>` in every tab, reports what is playing and runs commands (seek, skip, captions…). It reads the YouTube and Crunchyroll library with the session you already have in the browser. The `cookies` permission is only used to sign those YouTube requests, on your own PC. Nothing is sent to any server other than those sites.
+- **Extension** (`extension/`, Manifest V3). Finds the `<video>` in every tab, reports what is playing and runs commands (seek, skip, captions…). It reads the YouTube and Crunchyroll library with the session you already have in the browser. The `cookies` permission is only used to sign those YouTube requests, on your own PC. It only likes, saves or subscribes when you tap the button (or say it). Nothing is sent to any server other than those sites.
 - **Phone app** (`movil/`, Capacitor + React + Vite). The UI is a web app with a native plugin for LAN discovery, volume keys, voice input, sharing and Wake-on-LAN. It also has a foreground service with a `MediaSession`, a remote volume provider and a `MediaRoute2ProviderService`. Android 13+ requires that last one before it gives the volume keys to a remote session.
 
 ### Privacy and security
@@ -216,6 +273,7 @@ flowchart LR
 - Everything runs on your local network. There is no account, no cloud and no telemetry.
 - A phone can only connect after you type the code shown on the PC's screen. Each phone gets its own token, and you can revoke it from the PC app at any time.
 - The extension socket only accepts connections from `127.0.0.1` with a `chrome-extension://` origin.
+- Voice is transcribed by your phone's own speech service (usually Google's). Mando only receives the text.
 - SponsorBlock is queried by hash prefix, so the video you are watching isn't revealed to it.
 - Party guests only reach the party page while party mode is on, with a random key that changes every time. They can search and add YouTube videos; they cannot control anything else.
 
@@ -259,12 +317,12 @@ Then run `./gradlew assembleRelease`. The keystore and its properties are git-ig
 mando/
 ├── pc/           Electron tray app: server, pairing, Windows integration, queue
 │   ├── src/      server.js · win.js (FFI) · queue.js · store.js · youtube.js
-│   │             fiesta.js · stats.js · rutinas.js · novedades.js
+│   │             fiesta.js · stats.js · rutinas.js · novedades.js · sugerir.js
 │   └── renderer/ PC window, pairing code, party page and its TV card
 ├── extension/    Manifest V3 extension: player control, library, skips
 ├── movil/        Android app (Capacitor + React)
 │   ├── src/      screens, connection, native bridge
-│   └── android/  native plugin, MediaSession service, route provider, alarms
+│   └── android/  native plugin, MediaSession service, widget, tile, route provider, alarms
 ├── tools/        icon generator
 └── docs/         images for this README
 ```

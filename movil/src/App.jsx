@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { MonitorPlay, ListVideo, MousePointer2, Compass, SlidersHorizontal, Power } from 'lucide-react';
 import { useMando, connect, reconnectNow, send, onToast, toast, getState, on } from './conexion';
-import { teclasVolumen, alPulsarVolumen, toque, compartidoPendiente, alCompartir, servicioControles, encenderPc, abrirEnTelefono, abrirPendiente, alAbrirAviso, programarEncendidos } from './nativo';
+import { teclasVolumen, alPulsarVolumen, toque, compartidoPendiente, alCompartir, servicioControles, encenderPc, abrirEnTelefono, abrirPendiente, alAbrirAviso, programarEncendidos, vozPendiente, alPedirVoz } from './nativo';
 import { HojaCola, useToasts } from './componentes';
+import { alNavegar, alAbrirHoja } from './navegar';
+import { BotonVoz, HojaVoz, escuchar } from './voz';
+import { HojaQueVer } from './quever';
 import Conectar from './pantallas/Conectar';
 import Control from './pantallas/Control';
 import Cola from './pantallas/Cola';
 import Touchpad from './pantallas/Touchpad';
-import Explorar from './pantallas/Explorar';
+import Explorar, { atrasExplorar } from './pantallas/Explorar';
 import Mas from './pantallas/Mas';
 
 const TABS = [
@@ -44,6 +47,13 @@ export default function App() {
   const [bloqueo] = useAjuste('controlesBloqueo', true);
   const [compartido, setCompartido] = useState(null);
   const toasts = useToasts(onToast);
+  const [hoja, setHoja] = useState(null); // { cual: 'voz' | 'quever', datos, k }
+  useEffect(() => { const a = alNavegar(setTab), b = alAbrirHoja(setHoja); return () => { a(); b(); }; }, []);
+  // El micrófono del widget abre la app escuchando.
+  useEffect(() => {
+    vozPendiente().then((v) => v && escuchar());
+    return alPedirVoz(() => escuchar());
+  }, []);
 
   useEffect(() => { connect(); }, [pc?.token]);
 
@@ -51,6 +61,9 @@ export default function App() {
   useEffect(() => {
     const h = CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) reconnectNow(); });
     const b = CapApp.addListener('backButton', () => {
+      // Primero cierra lo que esté encima; en Explorar vuelve a la lista anterior.
+      if (document.querySelector('.velo[data-escape]')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return; }
+      if (tab === 'explorar' && atrasExplorar()) return;
       if (tab !== 'control') setTab('control'); else CapApp.minimizeApp();
     });
     return () => { h.then((x) => x.remove()); b.then((x) => x.remove()); };
@@ -118,7 +131,7 @@ export default function App() {
       </main>
       <nav className="tabs">
         {TABS.map(({ id, label, Icon }) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { toque(); setTab(id); }}>
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { toque(); setTab(id, id === 'explorar' && tab === 'explorar' ? { raiz: true } : undefined); }}>
             <span className="tab-ico">
               <Icon size={22} strokeWidth={tab === id ? 2.2 : 1.8} />
               {id === 'cola' && queue.length > 0 && <i className="insignia">{queue.length > 99 ? '99+' : queue.length}</i>}
@@ -129,6 +142,9 @@ export default function App() {
       </nav>
 
       <div className="toasts">{toasts.map((t) => <div key={t.id} className="toast">{t.text}</div>)}</div>
+
+      {hoja?.cual === 'voz' && <HojaVoz key={hoja.k} texto={hoja.datos?.texto} cerrar={() => setHoja(null)} />}
+      {hoja?.cual === 'quever' && <HojaQueVer key={hoja.k} minutos={hoja.datos?.minutos} cerrar={() => setHoja(null)} />}
 
       {compartido && (urlCompartida ? (
         <HojaCola
@@ -165,6 +181,7 @@ function Barra() {
           <small>{txt}</small>
         </div>
       </div>
+      <div className="barra-der">
       {puedeEncender ? (
         <button className="chip encender" onClick={async () => {
           toque(true);
@@ -174,6 +191,8 @@ function Barra() {
           setTimeout(reconnectNow, 4000);
         }}><Power size={15} />Encender PC</button>
       ) : status !== 'online' && <button className="chip" onClick={reconnectNow}>Reintentar</button>}
+      <BotonVoz />
+      </div>
     </header>
   );
 }

@@ -57,14 +57,35 @@ export async function servicioControles(pc, activo, volumeKeys) {
   if (!nativo) return;
   try {
     if (activo && pc) await Mando.startService({ host: pc.host, port: pc.port || 8787, token: pc.token, name: pc.name, volumeKeys: !!volumeKeys });
-    else await Mando.stopService();
+    else await Mando.stopService({ olvidar: !pc });
   } catch {}
 }
 
 // ---------- Voz ----------
-export async function dictar() {
+// Texto dicho, null si se cerró sin hablar, o undefined si el teléfono no tiene reconocimiento de voz.
+export async function dictar(aviso = '¿Qué quieres ver?') {
   if (!nativo) return null;
-  try { return (await Mando.voice({ prompt: '¿Qué quieres ver?' })).text || null; } catch { return null; }
+  try { return (await Mando.voice({ prompt: aviso })).text || null; } catch { return undefined; }
+}
+// Micrófono del widget: la app se abre escuchando.
+export async function vozPendiente() {
+  if (!nativo) return false;
+  try { return !!(await Mando.getPendingVoice()).voice; } catch { return false; }
+}
+export function alPedirVoz(cb) {
+  if (!nativo) return () => {};
+  const h = Mando.addListener('voz', () => cb());
+  return () => { h.then((x) => x.remove()); };
+}
+
+// ---------- Widget y botón de ajustes rápidos ----------
+export async function anadirWidget() {
+  if (!nativo) return false;
+  try { return !!(await Mando.pinWidget()).ok; } catch { return false; }
+}
+export async function anadirBotonRapido() {
+  if (!nativo) return { ok: false };
+  try { return await Mando.addTile(); } catch { return { ok: false }; }
 }
 
 // ---------- Enlaces externos (descargas de versiones nuevas) ----------

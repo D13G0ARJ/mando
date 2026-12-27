@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Play, ListStart, ListEnd, X, Tv } from 'lucide-react';
 import { send, enCola } from './conexion';
 import { toque } from './nativo';
+import { AccionesYT, idDeVideo } from './youtube';
 
 // Maratón: el primero empieza ya y los demás quedan en la cola, en orden.
 export function maraton(lista) {
@@ -25,7 +26,7 @@ export function HojaCola({ item, cerrar, alReproducir }) {
     cerrar();
   };
   return (
-    <div className="velo" onClick={cerrar}>
+    <div className="velo" data-escape onClick={cerrar}>
       <div className="hoja" onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
           {item.thumb && <div className="hoja-mini" style={{ backgroundImage: `url("${item.thumb}")` }} />}
@@ -43,6 +44,7 @@ export function HojaCola({ item, cerrar, alReproducir }) {
         )}
         <button className="hoja-op" onClick={() => hacer('next')}><ListStart size={20} /><span>Reproducir a continuación</span></button>
         <button className="hoja-op" onClick={() => hacer('end')}><ListEnd size={20} /><span>Añadir al final de la cola</span></button>
+        {idDeVideo(item.url) && <AccionesYT url={item.url} chId={item.chId} alIr={cerrar} />}
       </div>
     </div>
   );

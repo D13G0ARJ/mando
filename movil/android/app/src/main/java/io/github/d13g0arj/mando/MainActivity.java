@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         recibirCompartido(getIntent());
         recibirAbrir(getIntent());
+        recibirVoz(getIntent());
     }
 
     @Override
@@ -20,6 +21,14 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         recibirCompartido(intent);
         recibirAbrir(intent);
+        recibirVoz(intent);
+    }
+
+    // Micrófono del widget: la app se abre escuchando.
+    private void recibirVoz(Intent intent) {
+        if (intent == null || !MandoWidget.VOZ.equals(intent.getAction())) return;
+        intent.setAction(Intent.ACTION_MAIN);
+        MandoPlugin.pedirVoz();
     }
 
     // Toque en un aviso (episodio nuevo): la app lo pone en la TV.

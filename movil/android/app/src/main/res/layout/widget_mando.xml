@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical"
+    android:background="@drawable/w_fondo" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+
+    <LinearLayout android:id="@+id/w_info" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/w_art" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="fitCenter" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/w_titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mando" android:textColor="#FFF0F0F4" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="Toca un botón para conectar" android:textColor="#FFA6A8B4" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageButton android:id="@+id/w_voldown" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_voldown" android:tint="#FFF0F0F4" android:scaleType="center" android:contentDescription="Bajar volumen" />
+        <ImageButton android:id="@+id/w_back" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_back" android:tint="#FFF0F0F4" android:scaleType="center" android:contentDescription="Atrás 10 segundos" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1">
+            <ImageButton android:id="@+id/w_play" android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center"
+                android:background="@drawable/w_circulo" android:src="@drawable/w_play" android:tint="#FF1B0C05" android:scaleType="center" android:contentDescription="Reproducir" />
+        </FrameLayout>
+        <ImageButton android:id="@+id/w_fwd" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_fwd" android:tint="#FFF0F0F4" android:scaleType="center" android:contentDescription="Adelante 10 segundos" />
+        <ImageButton android:id="@+id/w_next" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_next" android:tint="#FFF0F0F4" android:scaleType="center" android:contentDescription="Siguiente" />
+        <ImageButton android:id="@+id/w_volup" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_volup" android:tint="#FFF0F0F4" android:scaleType="center" android:contentDescription="Subir volumen" />
+        <ImageButton android:id="@+id/w_voz" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/w_mic" android:tint="#FFFF7A45" android:scaleType="center" android:contentDescription="Orden de voz" />
+    </LinearLayout>
+</LinearLayout>

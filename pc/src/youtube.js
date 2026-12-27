@@ -11,6 +11,12 @@ function text(t) {
   return '';
 }
 
+// Id del canal (UC…) del enlace del autor.
+function chId(t) {
+  const m = t && JSON.stringify(t).match(/"browseId":"(UC[\w-]{22})"/);
+  return m ? m[1] : undefined;
+}
+
 function collect(node, out, depth = 0) {
   if (!node || typeof node !== 'object' || depth > 40 || out.length >= 40) return;
   if (Array.isArray(node)) { for (const n of node) collect(n, out, depth + 1); return; }
@@ -25,6 +31,7 @@ function collect(node, out, depth = 0) {
       views: text(v.shortViewCountText || v.viewCountText),
       age: text(v.publishedTimeText),
       thumb: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
+      chId: chId(v.ownerText || v.longBylineText),
     });
     return;
   }

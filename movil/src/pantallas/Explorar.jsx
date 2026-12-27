@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Search, X, Clock, ArrowUpLeft, Mic, ArrowLeft, Rss, Clock3, History, ThumbsUp, ListVideo,
   Sparkles, Clapperboard, ListPlus, Home, RefreshCw, ChevronRight, Tv, Bookmark, Film, Flame, MonitorPlay, Music, Compass, Library, Heart,
@@ -7,6 +7,8 @@ import { request, send, useMando, enCola, toast } from '../conexion';
 import { toque, dictar, nativo } from '../nativo';
 import { FilaVideo, HojaCola, maraton } from '../componentes';
 import { EstaSemana } from '../novedades';
+import { CabeceraCanal } from '../youtube';
+import { BotonQueVer } from '../quever';
 
 const RECIENTES = 'mando.recientes';
 const leerRecientes = () => { try { return JSON.parse(localStorage.getItem(RECIENTES)) || []; } catch { return []; } };
@@ -65,16 +67,57 @@ const ERRORES = {
   crunchyroll: 'Crunchyroll no respondió. Abre crunchyroll.com en Brave e inténtalo de nuevo.',
   novideo: 'Primero reproduce algo de ese sitio en el PC.',
   offline: 'Sin conexión con el PC.',
+  youtube: 'YouTube no respondió. Inténtalo de nuevo.',
+  kind: 'Actualiza la extensión de Mando en el navegador del PC.',
 };
+
+// ---------- Memoria: al volver a Explorar todo sigue donde estaba ----------
+// Vive mientras la app esté abierta: lista abierta, camino hasta ella, lo ya cargado y la posición.
+const MEM_MAX = 60 * 60000;
+const mem = { sitio: null, vista: null, pila: [], listas: new Map(), scroll: new Map(), buscador: new Map() };
+const claveVista = (v) => (v ? v.kind + '|' + JSON.stringify(v.arg ?? null) : '');
+function olvidarLista(v) { const k = claveVista(v); mem.listas.delete(k); mem.scroll.delete(k); }
+let volverActual = null;
+// Botón Atrás de Android: true si había una lista de la que salir.
+export function atrasExplorar() { if (!volverActual) return false; volverActual(); return true; }
+
+// Recuerda la posición de la pantalla con esa clave y la repone al volver.
+function usePosicion(clave, listo = true) {
+  useLayoutEffect(() => {
+    const c = document.querySelector('.contenido');
+    if (!c || !listo) return;
+    c.scrollTop = mem.scroll.get(clave) || 0;
+    const f = () => mem.scroll.set(clave, c.scrollTop);
+    c.addEventListener('scroll', f, { passive: true });
+    return () => c.removeEventListener('scroll', f);
+  }, [clave, listo]);
+}
+
+// Se llega con un destino (nav): se abre de cero. Sin él, se vuelve a lo que había.
+function vistaInicial(nav) {
+  if (!nav) return mem.vista;
+  mem.pila = [];
+  if (nav.vista) olvidarLista(nav.vista);
+  else mem.scroll.clear();
+  if (nav.buscar) mem.buscador.clear();
+  return nav.vista || null;
+}
 
 export default function Explorar({ irA, nav }) {
   const { np } = useMando();
   const [sitio, setSitioRaw] = useState(() => {
-    const g = nav?.sitio || localStorage.getItem('mando.explorar') || np?.site;
+    const g = nav?.sitio || mem.sitio || localStorage.getItem('mando.explorar') || np?.site;
     return SITIOS_EXPLORAR.includes(g) ? g : 'youtube';
   });
   const setSitio = (s) => { toque(); setSitioRaw(s); localStorage.setItem('mando.explorar', s); };
-  const [vista, setVista] = useState(nav?.vista || null); // { kind, arg, title }
+  const [vista, setVistaRaw] = useState(() => vistaInicial(nav)); // { kind, arg, label }
+  mem.vista = vista;
+  mem.sitio = sitio;
+  // Entrar en una lista la carga de cero; volver a la anterior la muestra como estaba.
+  const abrirVista = (v) => { olvidarLista(v); mem.pila.push(vista); setVistaRaw(v); };
+  const cambiarVista = (v) => { olvidarLista(v); setVistaRaw(v); };
+  const volver = () => { toque(); setVistaRaw(mem.pila.pop() || null); };
+  useEffect(() => { volverActual = vista ? volver : null; return () => { volverActual = null; }; });
   const [hoja, setHoja] = useState(null);
 
   const abrirAhora = (v) => { toque(true); send({ t: 'open', url: v.url }); irA('control'); };
@@ -84,9 +127,10 @@ export default function Explorar({ irA, nav }) {
   return (
     <div className="pantalla explorar">
       {vista ? (
-        <Lista vista={vista} setVista={setVista} abrirAhora={abrirAhora} setHoja={setHoja} />
+        <Lista key={claveVista(vista)} vista={vista} entrar={abrirVista} cambiar={cambiarVista} volver={volver} abrirAhora={abrirAhora} setHoja={setHoja} />
       ) : (
         <>
+        <Posicion clave={'raiz:' + sitio} />
         <div className="segmento sitios">
           <button className={sitio === 'youtube' ? 'on youtube' : ''} onClick={() => setSitio('youtube')}>YouTube</button>
           <button className={sitio === 'ytmusic' ? 'on ytmusic' : ''} onClick={() => setSitio('ytmusic')}>YouTube Music</button>
@@ -94,13 +138,14 @@ export default function Explorar({ irA, nav }) {
           <button className={sitio === 'netflix' ? 'on netflix' : ''} onClick={() => setSitio('netflix')}>Netflix</button>
           <button className={sitio === 'disney' ? 'on disney' : ''} onClick={() => setSitio('disney')}>Disney+</button>
         </div>
-        {STREAMING[sitio] ? <Streaming key={sitio} id={sitio} abrirAhora={abrirAhora} abrirPagina={abrirPagina} setHoja={setHoja} /> : sitio === 'crunchyroll' ? <Anime setVista={setVista} abrirAhora={abrirAhora} /> : (
-        <Buscador abrirAhora={abrirAhora} setHoja={setHoja} inicio={(
+        {STREAMING[sitio] ? <Streaming key={sitio} id={sitio} abrirAhora={abrirAhora} abrirPagina={abrirPagina} setHoja={setHoja} /> : sitio === 'crunchyroll' ? <Anime setVista={abrirVista} abrirAhora={abrirAhora} /> : (
+        <Buscador buscarYa={nav?.buscar} abrirAhora={abrirAhora} setHoja={setHoja} inicio={(
           <div className="biblioteca">
+            <BotonQueVer />
             <h3>YouTube</h3>
             <div className="rejilla">
-              {YT.map((s) => <Tarjeta key={s.kind} s={s} sitio="youtube" onClick={() => setVista(s)} />)}
-              {np?.site === 'youtube' && <Tarjeta s={{ label: 'Relacionados', Icon: Sparkles }} sitio="youtube" onClick={() => setVista({ kind: 'yt.related', label: 'Relacionados' })} />}
+              {YT.map((s) => <Tarjeta key={s.kind} s={s} sitio="youtube" onClick={() => abrirVista(s)} />)}
+              {np?.site === 'youtube' && <Tarjeta s={{ label: 'Relacionados', Icon: Sparkles }} sitio="youtube" onClick={() => abrirVista({ kind: 'yt.related', label: 'Relacionados' })} />}
             </div>
             <h3>Abrir en la TV</h3>
             <div className="rejilla">
@@ -115,6 +160,8 @@ export default function Explorar({ irA, nav }) {
     </div>
   );
 }
+
+const Posicion = ({ clave }) => { usePosicion(clave); return null; };
 
 // ---------- Crunchyroll: buscar anime, seguir viendo, mi lista y catálogo ----------
 function Anime({ setVista, abrirAhora }) {
@@ -155,12 +202,15 @@ function Anime({ setVista, abrirAhora }) {
         </button>
       )}
 
+      <Generos alElegir={(c) => setVista({ kind: 'cr.browse', arg: { orden: 'populares', cat: c.id }, label: c.title })}
+        alDoblado={() => setVista({ kind: 'cr.browse', arg: { orden: 'populares', audio: 'es' }, label: 'Doblado al español' })} />
+      <BotonQueVer />
       <EstaSemana alTocar={tocar} />
       <Carrusel kind="cr.continue" titulo="Seguir viendo" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.continue')} />
       <Carrusel kind="cr.watchlist" titulo="Mi lista" forma="ancho" alTocar={tocar} verTodo={verTodo('cr.watchlist')} />
-      <Carrusel kind="cr.browse" arg="temporada" titulo="Temporada actual" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'temporada')} />
-      <Carrusel kind="cr.browse" arg="populares" titulo="Populares" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'populares')} />
-      <Carrusel kind="cr.browse" arg="nuevos" titulo="Recién añadidos" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', 'nuevos')} />
+      <Carrusel kind="cr.browse" arg="temporada" titulo="Temporada actual" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', { orden: 'temporada' })} />
+      <Carrusel kind="cr.browse" arg="populares" titulo="Populares" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', { orden: 'populares' })} />
+      <Carrusel kind="cr.browse" arg="nuevos" titulo="Recién añadidos" forma="poster" alTocar={tocar} verTodo={verTodo('cr.browse', { orden: 'nuevos' })} />
 
       <button className="fila-atajo" onClick={() => abrirAhora({ url: 'https://www.crunchyroll.com/' })}>
         <Home size={20} />
@@ -168,6 +218,66 @@ function Anime({ setVista, abrirAhora }) {
         <ChevronRight size={18} />
       </button>
     </div>
+  );
+}
+
+// Géneros de Crunchyroll (los mismos que ofrece su web, en español).
+let categorias = null;
+function useCategorias() {
+  const { status } = useMando();
+  const [cats, setCats] = useState(categorias);
+  useEffect(() => {
+    if (categorias || status !== 'online') return;
+    let vivo = true;
+    request('lib', { kind: 'cr.categorias' }, 'lib.result', 30000)
+      .then((m) => { if (m.cats?.length) { categorias = m.cats; if (vivo) setCats(m.cats); } }).catch(() => {});
+    return () => { vivo = false; };
+  }, [status]);
+  return cats;
+}
+function Generos({ alElegir, alDoblado }) {
+  const cats = useCategorias();
+  if (!cats) return null;
+  return (
+    <div className="filtros generos" aria-label="Géneros">
+      <button onClick={() => { toque(); alDoblado(); }}>Doblado al español</button>
+      {cats.map((c) => <button key={c.id} onClick={() => { toque(); alElegir(c); }}>{c.title}</button>)}
+    </div>
+  );
+}
+
+// Filtros dentro del catálogo: orden, audio y género. Cambiar uno no añade un paso atrás.
+const ORDENES = [['populares', 'Populares'], ['nuevos', 'Nuevos'], ['temporada', 'De temporada']];
+function FiltrosAnime({ arg, cambiar }) {
+  const cats = useCategorias();
+  const f = typeof arg === 'object' && arg ? arg : { orden: arg || 'populares' };
+  const activo = useRef(null);
+  // Centra el género elegido moviendo solo su barra (scrollIntoView movería también la lista).
+  useEffect(() => {
+    const b = activo.current, fila = b?.parentElement;
+    if (fila) fila.scrollLeft = b.offsetLeft - fila.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;
+  }, [cats]);
+  const poner = (x) => {
+    toque();
+    const n = { ...f, ...x };
+    for (const k in n) if (!n[k]) delete n[k];
+    const cat = cats?.find((c) => c.id === n.cat)?.title;
+    cambiar({ kind: 'cr.browse', arg: n, label: cat || ORDENES.find(([id]) => id === n.orden)?.[1] || 'Anime' });
+  };
+  const b = (on, texto, x, k) => <button key={k || texto} ref={on && k ? activo : undefined} className={on ? 'on' : ''} aria-pressed={on} onClick={() => poner(x)}>{texto}</button>;
+  return (
+    <>
+      <div className="filtros">
+        {b(f.audio === 'es', 'Doblado al español', { audio: f.audio === 'es' ? null : 'es' })}
+        {ORDENES.map(([id, t]) => b(f.orden === id, t, { orden: id }))}
+      </div>
+      {cats && (
+        <div className="filtros">
+          {b(!f.cat, 'Todos los géneros', { cat: null }, 'todos')}
+          {cats.map((c) => b(f.cat === c.id, c.title, { cat: c.id }, c.id))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -269,13 +379,19 @@ function Tarjeta({ s, sitio, onClick }) {
 }
 
 // ---------- Búsqueda ----------
-function Buscador({ abrirAhora, setHoja, inicio, base = 'https://www.youtube.com/watch?v=', placeholder = 'Buscar en YouTube' }) {
+function Buscador({ abrirAhora, setHoja, inicio, buscarYa, base = 'https://www.youtube.com/watch?v=', placeholder = 'Buscar en YouTube' }) {
   const { status } = useMando();
-  const [q, setQ] = useState('');
+  const [guardado] = useState(() => { const g = mem.buscador.get(base); return g && Date.now() - g.t < MEM_MAX ? g : null; });
+  const [q, setQ] = useState(guardado?.q || '');
   const [sug, setSug] = useState([]);
-  const [res, setRes] = useState(null);
-  const [next, setNext] = useState(null);
-  const busqueda = useRef({ n: 0, q: '', vacias: 0 });
+  const [res, setRes] = useState(guardado?.res || null);
+  const [next, setNext] = useState(guardado?.next || null);
+  const busqueda = useRef(guardado?.b || { n: 0, q: '', vacias: 0 });
+  useEffect(() => {
+    if (res && !cargando) mem.buscador.set(base, { q, res, next, b: busqueda.current, t: Date.now() });
+    else if (!res) mem.buscador.delete(base);
+  });
+  useEffect(() => { if (buscarYa) buscar(buscarYa); }, []);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [recientes, setRecientes] = useState(leerRecientes);
@@ -418,14 +534,17 @@ function Esqueleto() {
 }
 
 // ---------- Listas de la biblioteca ----------
-function Lista({ vista, setVista, abrirAhora, setHoja }) {
-  const [datos, setDatos] = useState(null);
+function Lista({ vista, entrar, cambiar, volver, abrirAhora, setHoja }) {
+  const clave = claveVista(vista);
+  const [datos, setDatosRaw] = useState(() => { const g = mem.listas.get(clave); return g && Date.now() - g.t < MEM_MAX ? g.datos : null; });
+  const setDatos = (d) => { setDatosRaw(d); if (d && !d.error) mem.listas.set(clave, { datos: d, t: Date.now() }); else mem.listas.delete(clave); };
+  usePosicion(clave, !!datos);
   const [error, setError] = useState('');
   const [recarga, setRecarga] = useState(0);
-  const pila = useRef([]);
   const pagina = useRef({ vacias: 0 }); // objeto nuevo en cada lista: lo que llegue tarde de otra se descarta
 
   useEffect(() => {
+    if (datos && !recarga) return; // ya estaba cargada: se vuelve a ella tal cual
     let vivo = true;
     pagina.current = { vacias: 0 };
     setDatos(null); setError('');
@@ -437,7 +556,7 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
       })
       .catch((e) => { if (vivo) setError(ERRORES[e.message] || ERRORES.timeout); });
     return () => { vivo = false; };
-  }, [vista.kind, JSON.stringify(vista.arg), recarga]);
+  }, [clave, recarga]);
 
   async function cargarMas(cursor) {
     const p = pagina.current;
@@ -449,8 +568,6 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
     setDatos({ ...datos, items: lista, next: p.vacias < MAX_VACIAS ? m.next || null : null });
   }
 
-  const entrar = (nueva) => { pila.current.push(vista); setVista(nueva); };
-  const volver = () => setVista(pila.current.pop() || null);
   const items = datos?.items || [];
   const videos = items.filter((x) => x.kind === 'video');
 
@@ -470,7 +587,7 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
     <>
       <div className="lista-cab">
         <button className="atras" onClick={volver} aria-label="Atrás"><ArrowLeft size={18} /></button>
-        <h2>{datos?.title || vista.label}</h2>
+        <h2>{vista.kind === 'yt.canal' ? 'Canal' : vista.kind === 'cr.browse' && typeof vista.arg === 'object' && vista.arg.orden !== 'temporada' ? vista.label : datos?.title || vista.label}</h2>
         <button className="atras" onClick={() => setRecarga((x) => x + 1)} aria-label="Recargar"><RefreshCw size={16} /></button>
       </div>
 
@@ -478,14 +595,17 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
         <div className="temporadas">
           {datos.seasons.map((s) => (
             <button key={s.id} className={s.id === datos.seasonId ? 'on' : ''}
-              onClick={() => setVista({ ...vista, arg: { seriesId: datos.seriesId, seasonId: s.id } })}>
+              onClick={() => cambiar({ ...vista, arg: { seriesId: datos.seriesId, seasonId: s.id } })}>
               {s.number ? `T${s.number}` : s.title}
             </button>
           ))}
         </div>
       )}
 
-      {videos.length > 1 && !error && (vista.kind === 'cr.episodes' ? (
+      {vista.kind === 'cr.browse' && <FiltrosAnime arg={vista.arg} cambiar={cambiar} />}
+      {datos?.canal && <CabeceraCanal canal={datos.canal} tab={vista.arg?.tab || 'videos'} elegir={(tab) => cambiar({ ...vista, arg: { id: datos.canal.id, tab } })} />}
+
+      {videos.length > 1 && !error && vista.kind !== 'yt.canal' && (vista.kind === 'cr.episodes' ? (
         <div className="botones-lista">
           <button className="boton primario sutil" onClick={() => { toque(true); maraton(videos); }}><Tv size={16} />Maratón de la temporada</button>
           <button className="boton sutil" onClick={todoACola}><ListPlus size={16} />A la cola</button>

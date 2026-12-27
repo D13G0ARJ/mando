@@ -14,6 +14,14 @@ function ytText(t) {
 
 function ytThumb(id) { return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`; }
 
+// Id del canal (UC…) que aparece en el enlace del autor.
+function ytChId(o, d = 0) {
+  if (!o || typeof o !== 'object' || d > 25) return undefined;
+  if (typeof o.browseId === 'string' && o.browseId.startsWith('UC')) return o.browseId;
+  for (const k in o) { const r = ytChId(o[k], d + 1); if (r) return r; }
+  return undefined;
+}
+
 function fromLockup(l) {
   const md = l.metadata?.lockupMetadataViewModel;
   const title = ytText(md?.title);
@@ -33,7 +41,7 @@ function fromLockup(l) {
     return { kind: 'playlist', id: l.contentId, url: `https://www.youtube.com/playlist?list=${l.contentId}`, title, channel: parts.find((p) => !/^(lista|playlist|mix)/i.test(p)) || '', meta: badge, thumb };
   }
   if (l.contentType && l.contentType !== 'LOCKUP_CONTENT_TYPE_VIDEO') return null;
-  return { kind: 'video', id: l.contentId, url: `https://www.youtube.com/watch?v=${l.contentId}`, title, channel: parts[0] || '', meta: parts.slice(1).join(' · '), duration: badge, thumb: thumb || ytThumb(l.contentId) };
+  return { kind: 'video', id: l.contentId, url: `https://www.youtube.com/watch?v=${l.contentId}`, title, channel: parts[0] || '', meta: parts.slice(1).join(' · '), duration: badge, thumb: thumb || ytThumb(l.contentId), chId: ytChId(l.metadata) };
 }
 
 function ytCollect(node, out, seen, depth = 0) {
@@ -48,7 +56,7 @@ function ytCollect(node, out, seen, depth = 0) {
         kind: 'video', id: v.videoId, url: `https://www.youtube.com/watch?v=${v.videoId}`,
         title: ytText(v.title), channel: ytText(v.ownerText || v.shortBylineText || v.longBylineText),
         meta: [ytText(v.shortViewCountText || v.viewCountText), ytText(v.publishedTimeText)].filter(Boolean).join(' · '),
-        duration: dur, thumb: ytThumb(v.videoId),
+        duration: dur, thumb: ytThumb(v.videoId), chId: ytChId(v.ownerText || v.shortBylineText || v.longBylineText),
       });
     }
     return;
@@ -139,7 +147,61 @@ async function ytMas(fetchJson, cur) {
   const root = j.onResponseReceivedActions || j.onResponseReceivedEndpoints || j.onResponseReceivedCommands || j.continuationContents || {};
   const out = [];
   ytCollect(root, out, new Set());
+  if (cur.ch) out.forEach((v) => ytDelCanal(v, cur.ch));
   return { items: out, next: ytCursor(ytNextToken(root), cur) };
+}
+
+// En la página de un canal los videos no traen el nombre del canal (y el formato nuevo pone ahí las vistas).
+function ytDelCanal(v, ch) {
+  if (v.kind !== 'video' || v.chId) return v;
+  v.meta = [v.channel, v.meta].filter((x) => x && x !== ch.name).join(' · ');
+  v.channel = ch.name; v.chId = ch.id;
+  return v;
+}
+
+// Página de un canal: 'videos', 'streams' (en vivo) o 'playlists'.
+const YT_TABS = ['videos', 'streams', 'playlists'];
+function ytCanal(html, tab) {
+  const data = ytInitialData(html);
+  const md = data?.metadata?.channelMetadataRenderer;
+  if (!md) return null;
+  const th = md.avatar?.thumbnails || [];
+  const subs = html.match(/"subscriptionStateEntity":\{[^}]*"subscribed":(true|false)/);
+  let texto = '';
+  const filas = data?.header?.pageHeaderRenderer?.content?.pageHeaderViewModel?.metadata?.contentMetadataViewModel?.metadataRows || [];
+  for (const f of filas) for (const p of f.metadataParts || []) { const t = p.accessibilityLabel || ytText(p.text); if (/\d/.test(t) && !t.startsWith('@')) texto = [texto, t].filter(Boolean).join(' · '); }
+  const canal = { id: md.externalId, name: md.title || '', avatar: th.length ? th[th.length - 1].url : '', texto, suscrito: subs ? subs[1] === 'true' : null };
+  // Si el canal no tiene esa pestaña, YouTube muestra otra: esa lista no vale.
+  const tabs = (data?.contents?.twoColumnBrowseResultsRenderer?.tabs || []).map((t) => t.tabRenderer).filter(Boolean);
+  const de = (t) => String(t.endpoint?.commandMetadata?.webCommandMetadata?.url || '').split('/').pop();
+  canal.tabs = YT_TABS.filter((t) => tabs.some((x) => de(x) === t));
+  const sel = tabs.find((t) => t.selected);
+  if (!sel || de(sel) !== tab) return { items: [], canal, title: canal.name, next: null };
+  const ch = { id: canal.id, name: canal.name };
+  const out = [];
+  ytCollect(sel.content, out, new Set());
+  return { items: out.map((v) => ytDelCanal(v, ch)), canal, title: canal.name, next: ytCursor(ytNextToken(sel.content), { ...ytCfg(html), ch }) };
+}
+
+// Estado de un video para el usuario: me gusta, canal y suscripción, y en qué listas suyas está.
+function ytEstado(video, next, listas) {
+  let like = null, suscrito = null, owner = null;
+  const lists = [];
+  const walk = (o, d = 0) => {
+    if (!o || typeof o !== 'object' || d > 60) return;
+    if (typeof o.likeStatus === 'string' && like === null) like = o.likeStatus;
+    if (o.subscriptionStateEntity && suscrito === null) suscrito = !!o.subscriptionStateEntity.subscribed;
+    if (o.videoOwnerRenderer && !owner) owner = o.videoOwnerRenderer;
+    const l = o.playlistAddToOptionRenderer;
+    if (l) lists.push({ id: l.playlistId, title: l.playlistId === 'WL' ? 'Ver más tarde' : ytText(l.title), dentro: l.containsSelectedVideos === 'ALL' });
+    for (const k in o) walk(o[k], d + 1);
+  };
+  walk(next); walk(listas);
+  const th = owner?.thumbnail?.thumbnails || [];
+  return {
+    video, like: like === 'LIKE', suscrito, listas: lists,
+    canal: owner ? { id: ytChId(owner.title), name: ytText(owner.title), avatar: th.length ? th[th.length - 1].url : '' } : null,
+  };
 }
 
 const YT_FEEDS = {
@@ -248,13 +310,14 @@ async function crEpisodes(fetcher, seriesId, seasonId) {
   };
 }
 
+const crDoblada = (p) => (p.series_metadata?.audio_locales || []).some((a) => a.startsWith('es'));
 // Serie como tarjeta (póster vertical para las cuadrículas).
 function crSeries(p) {
   const sm = p.series_metadata || {};
   return {
     kind: 'series', id: p.id, url: `${CR}/series/${p.id}/${p.slug_title || ''}`,
     title: p.title || '', channel: '',
-    meta: [sm.season_count > 1 ? sm.season_count + ' temporadas' : '', sm.episode_count ? sm.episode_count + ' episodios' : ''].filter(Boolean).join(' · '),
+    meta: [crDoblada(p) ? 'Doblada' : '', sm.season_count > 1 ? sm.season_count + ' temporadas' : '', sm.episode_count ? sm.episode_count + ' episodios' : ''].filter(Boolean).join(' · '),
     thumb: crImg(p.images, 'poster_wide'), poster: crImg(p.images, 'poster_tall'), seriesId: p.id,
   };
 }
@@ -268,20 +331,128 @@ async function crSearch(fetcher, q, cur) {
   return { items: items.filter((p) => p.type === 'series').map(crSeries), title: q, next: mas ? crCursor({ start: start + 30 }) : null };
 }
 
-// Catálogo: populares, recién añadidos o la temporada actual (simulcast).
+// Catálogo: populares, recién añadidos o la temporada actual (simulcast). También por género y doblado:
+// modo puede ser un texto ('populares') o { orden, cat, audio: 'es' }.
 async function crBrowse(fetcher, modo, cur) {
-  let q = 'type=series&sort_by=' + (modo === 'nuevos' ? 'newly_added' : 'popularity');
-  let title = modo === 'nuevos' ? 'Recién añadidos' : 'Populares';
+  const f = modo && typeof modo === 'object' ? modo : { orden: String(modo || 'populares') };
+  let q = 'type=series&sort_by=' + (f.orden === 'nuevos' ? 'newly_added' : 'popularity');
+  let title = f.orden === 'nuevos' ? 'Recién añadidos' : 'Populares';
   if (cur?.q) ({ q, title } = cur);
-  else if (modo === 'temporada') {
-    const tags = (await crApi(fetcher, '/content/v2/discover/seasonal_tags')).data || [];
-    const t = tags[0];
-    if (t) { q = 'type=series&sort_by=popularity&seasonal_tag=' + encodeURIComponent(t.id); title = t.localization?.title || 'Temporada actual'; }
+  else {
+    if (f.orden === 'temporada') {
+      const tags = (await crApi(fetcher, '/content/v2/discover/seasonal_tags')).data || [];
+      const t = tags[0];
+      if (t) { q += '&seasonal_tag=' + encodeURIComponent(t.id); title = t.localization?.title || 'Temporada actual'; }
+    }
+    if (f.cat) q += '&categories=' + encodeURIComponent(String(f.cat).slice(0, 40));
+    if (f.audio === 'es') q += '&is_dubbed=true';
   }
-  const start = cur?.start || 0;
-  const j = await crApi(fetcher, '/content/v2/discover/browse?n=36&start=' + start + '&' + q);
-  const next = crHayMas(j, start, 36) ? crCursor({ start: start + 36, q, title }) : null;
-  return { items: (j.data || []).filter((p) => p.type === 'series').map(crSeries), title, next };
+  // is_dubbed vale para cualquier idioma: aquí se dejan solo las dobladas al español (y se miran
+  // varias páginas si hace falta para no devolver una casi vacía).
+  const items = [];
+  let start = cur?.start || 0, mas = true;
+  for (let i = 0; i < 4 && mas && items.length < 12; i++) {
+    const j = await crApi(fetcher, '/content/v2/discover/browse?n=36&start=' + start + '&' + q);
+    items.push(...(j.data || []).filter((p) => p.type === 'series' && (f.audio !== 'es' || crDoblada(p))));
+    mas = crHayMas(j, start, 36);
+    start += 36;
+  }
+  return { items: items.map(crSeries), title, next: mas ? crCursor({ start, q, title }) : null };
+}
+
+async function crCategorias(fetcher) {
+  const j = await crApi(fetcher, '/content/v2/discover/categories');
+  return { items: [], cats: (j.data || []).map((c) => ({ id: c.id, title: c.localization?.title || c.id })) };
+}
+
+/* ---------- Encontrar un episodio por su nombre (órdenes de voz) ---------- */
+const crNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Nombres con los que mucha gente conoce series que en Crunchyroll se llaman de otra forma.
+const CR_ALIAS = {
+  'boku no hero': 'my hero academia', 'boku no hero academia': 'my hero academia', 'shingeki no kyojin': 'ataque a los titanes',
+  'attack on titan': 'ataque a los titanes', 'guardianes de la noche': 'demon slayer kimetsu no yaiba', 'demon slayer': 'demon slayer kimetsu no yaiba',
+  'kimetsu no yaiba': 'demon slayer kimetsu no yaiba', 'sousou no frieren': 'frieren', 'ore dake level up na ken': 'solo leveling',
+  'tensei shitara slime datta ken': 'that time i got reincarnated as a slime', 'kusuriya no hitorigoto': 'los diarios de la boticaria',
+};
+const CR_VACIAS = new Set(['el', 'la', 'los', 'las', 'de', 'del', 'a', 'no', 'the', 'of', 'y', 'en']);
+function crParecido(a, b) {
+  a = crNorm(a); b = crNorm(b);
+  if (!a || !b) return 0;
+  if (a === b || a.replace(/ /g, '') === b.replace(/ /g, '')) return 1;
+  if (b.startsWith(a + ' ') || a.startsWith(b + ' ')) return 0.85;
+  const sig = (t) => { const l = t.split(' '), f = l.filter((x) => !CR_VACIAS.has(x)); return new Set(f.length ? f : l); };
+  const A = sig(a), B = sig(b);
+  const c = [...A].filter((x) => B.has(x)).length;
+  return (c / A.size) * 0.75;
+}
+
+// arg: { q, ep, temporada, doblado }. Sin número: el que te toca ver (o el primero).
+async function crFind(fetcher, arg) {
+  let q = String(arg?.q || '').slice(0, 100);
+  q = CR_ALIAS[crNorm(q)] || q;
+  const j = await crApi(fetcher, '/content/v2/discover/search?q=' + encodeURIComponent(q) + '&n=10&type=series');
+  const grupo = (j.data || []).find((g) => g.type === 'series') || {};
+  let mejor = null, punt = 0;
+  for (const s of grupo.items || []) { const p = crParecido(q, s.title); if (p > punt) { mejor = s; punt = p; } }
+  if (!mejor || punt < 0.5) {
+    // Nada claro: se ofrecen las que el buscador vea parecidas.
+    return { items: (grupo.items || []).filter((s) => (s.search_metadata?.score || 0) > 140).slice(0, 4).map(crSeries), error: 'nada' };
+  }
+  const info = { title: mejor.title, exacto: punt === 1 };
+  const dar = (e) => {
+    const it = crEpisode(e.episode_metadata ? e : { ...e, episode_metadata: { ...e, series_title: e.series_title } }, { seriesId: mejor.id });
+    // Cada idioma de audio es otro episodio: el doblado se abre directamente.
+    const v = arg.doblado && (e.versions || e.episode_metadata?.versions || []).find((x) => String(x.audio_locale).startsWith('es'));
+    if (v?.guid) { it.id = v.guid; it.url = `${CR}/watch/${v.guid}`; }
+    return { items: [it], ...info };
+  };
+  const ep = Number(arg.ep) || 0, temp = Number(arg.temporada) || 0;
+  if (!ep && !temp) {
+    const u = await crApi(fetcher, '/content/v2/discover/up_next/' + mejor.id).catch(() => null);
+    const p = u?.data?.[0]?.panel;
+    if (p?.id) return dar(p);
+  }
+  const todas = (await crApi(fetcher, `/content/v2/cms/series/${mejor.id}/seasons`)).data || [];
+  const orig = todas.filter((s) => (s.audio_locales || [s.audio_locale]).includes('ja-JP'));
+  let temps = orig.length ? orig : todas;
+  if (temp) {
+    const f = temps.filter((s) => s.season_number === temp);
+    temps = f.length ? f : temps.slice(temp - 1, temp);
+  }
+  for (let i = 0; i < temps.length; i += 4) {
+    const res = await Promise.all(temps.slice(i, i + 4).map((s) => crApi(fetcher, `/content/v2/cms/seasons/${s.id}/episodes`).then((r) => r.data || [], () => [])));
+    for (const eps of res) {
+      const e = eps.find((x) => x.episode_number === (ep || 1)) || (temp && eps.filter((x) => Number.isInteger(x.episode_number))[(ep || 1) - 1]) || (!ep && eps[0]);
+      if (e) return dar(e);
+    }
+  }
+  return { items: [], error: 'noep', ...info };
+}
+
+/* ---------- ¿Qué veo hoy?: lo que tienes a medias o te toca ---------- */
+async function crPendientes(fetcher) {
+  const [wl, hist] = await Promise.all([
+    crApi(fetcher, '/content/v2/discover/{account}/watchlist?order=desc&n=30').catch(() => ({ data: [] })),
+    crApi(fetcher, '/content/v2/discover/{account}/history?page_size=40').catch(() => ({ data: [] })),
+  ]);
+  const vistos = new Set(), out = [], terminados = [];
+  const poner = (d) => {
+    const p = d.panel || {}, em = p.episode_metadata || {};
+    if (p.type !== 'episode' || !p.id || !em.series_id || vistos.has(em.series_id)) return;
+    vistos.add(em.series_id);
+    if (d.fully_watched) { if (terminados.length < 8) terminados.push(em.series_id); return; }
+    const dur = em.duration_ms || 0;
+    out.push(crEpisode(p, { seriesId: em.series_id, mins: dur / 60000, progress: dur && d.playhead ? Math.min(1, (d.playhead * 1000) / dur) : 0 }));
+  };
+  (hist.data || []).forEach(poner);
+  (wl.data || []).forEach(poner);
+  const sig = await Promise.all(terminados.map((id) => crApi(fetcher, '/content/v2/discover/up_next/' + id).catch(() => null)));
+  for (const u of sig) {
+    const d = u?.data?.[0], p = d?.panel;
+    if (!p?.id || d.fully_watched) continue;
+    out.push(crEpisode(p, { seriesId: p.episode_metadata?.series_id, mins: (p.episode_metadata?.duration_ms || 0) / 60000, progress: 0 }));
+  }
+  return { items: out };
 }
 
 async function crSeriesOfEpisode(fetcher, episodeId) {

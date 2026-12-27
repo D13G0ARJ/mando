@@ -18,15 +18,62 @@
 
 Si tienes el PC conectado a la TV, seguro ves YouTube o Crunchyroll desde el sofá y te levantas cada vez que hay que pausar, saltar un opening o bajar el volumen. Remote Desktop desde el teléfono funciona, pero es lento e incómodo.
 
-**Mando** convierte tu teléfono Android en un control remoto de verdad para ese PC. Sabe qué se está reproduciendo, muestra la portada y la barra de progreso, y te da botones grandes, una cola, tu biblioteca de YouTube y Crunchyroll, un touchpad, un temporizador para dormir, un modo fiesta para tus amigos y un resumen de cada mes. Todo se queda en tu red de casa.
+**Mando** convierte tu teléfono Android en un control remoto de verdad para ese PC. Sabe qué se está reproduciendo, muestra la portada y la barra de progreso, y te da botones grandes, una cola, tu biblioteca de YouTube y Crunchyroll, órdenes de voz, un widget, un touchpad, un temporizador para dormir, un modo fiesta para tus amigos y un resumen de cada mes. Todo se queda en tu red de casa.
 
 <div align="center">
 
-**[⬇ Descargar](#descargas)** · **[Novedades de la 1.9](#novedades-de-la-19)** · **[Funciones](#funciones)** · **[Instalación paso a paso](#instalación-paso-a-paso)**
+**[⬇ Descargar](#descargas)** · **[Novedades de la 1.10](#novedades-de-la-110)** · **[Funciones](#funciones)** · **[Instalación paso a paso](#instalación-paso-a-paso)**
 
 </div>
 
-## Novedades de la 1.9
+## Novedades de la 1.10
+
+<table>
+<tr><td>
+
+### 🎙️ Díselo y lo hace
+Toca el micrófono y dilo: *«Pon One Piece episodio 1000»* busca ese episodio exacto y lo pone en la TV. Pausar, adelantar, volumen, temporizador, buscar, *guárdalo para ver más tarde*… con más de sesenta formas de decirlo comprobadas con pruebas. También puedes escribir la orden.
+
+<img src="docs/features/voice.png" alt="Hoja de órdenes de voz y ejemplos" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🎲 ¿Qué veo hoy?
+Te da **tres ideas y el motivo de cada una**: el episodio que dejaste a medias, el siguiente de tu serie, algo que guardaste para más tarde. Dile que tienes 20 o 45 minutos y solo propone lo que cabe.
+
+<img src="docs/features/tonight.png" alt="¿Qué veo hoy?: botón en Explorar y las tres sugerencias" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 👍 YouTube sin tocar el PC
+Me gusta, **Ver más tarde**, guardar en cualquiera de tus listas y suscribirte, desde *Control*. Toca el nombre del canal para abrir **su página**: videos, directos y listas, para poner o añadir a la cola.
+
+<img src="docs/features/youtube.png" alt="Acciones de YouTube, página del canal y listas" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 🎭 Anime por género y doblado
+Dieciséis géneros de Crunchyroll y el filtro **Doblado al español**, que deja solo las series con doblaje. Ordena por populares, nuevos o de temporada, y sigue bajando.
+
+<img src="docs/features/genres.png" alt="Géneros de Crunchyroll y filtro de doblaje" width="100%">
+
+</td></tr>
+<tr><td>
+
+### 📲 Widget y botón rápido
+Pausa, ±10 s, siguiente, volumen y micrófono **desde la pantalla de inicio**, y un botón de ajustes rápidos que pausa la TV deslizando desde arriba. Sin abrir la app. Se añaden en *Más → Atajos*.
+
+<img src="docs/features/widget.png" alt="Widget de la pantalla de inicio y botón de ajustes rápidos" width="100%">
+
+</td></tr>
+</table>
+
+**Además:** Explorar recuerda la lista en la que estabas y hasta dónde habías bajado, así que ir a *Control* y volver ya no te manda al principio.
+
+## Más funciones destacadas
 
 <table>
 <tr><td>
@@ -82,8 +129,12 @@ Tu propio *Wrapped*, cada mes: horas vistas, tus series, canales y artistas favo
 | **Reproduciendo** | Título, portada, progreso y adelantar o retroceder lo que suene en el navegador. Play/pausa, ±10 s, anterior/siguiente, pantalla completa, subtítulos, velocidad, +85 s. Doble toque en la portada para saltar 10 s; deslízala para adelantar. |
 | **Calidad** | Elige la calidad del video desde el teléfono. En YouTube (1080p, 720p…), la elegida se recuerda y se aplica sola a los videos siguientes. En Crunchyroll: *Más alta disponible*, *Moderada* o *Ahorro de datos*. |
 | **Cola** | Añade videos desde la búsqueda, tu biblioteca o el menú Compartir de Android (*Compartir → Ver en la TV* en la app de YouTube). Reproducir ahora, a continuación o al final. Arrastra para reordenar. Cuando termina un video, empieza el siguiente solo. |
-| **Explorar** | Búsqueda en YouTube con sugerencias, búsquedas recientes y voz. Tu **Inicio, Suscripciones, Ver más tarde, Historial, Me gusta y Listas**, más videos relacionados. Las listas siguen cargando al bajar, en YouTube y en Crunchyroll. |
-| **Anime** | Un modo Crunchyroll propio: **busca anime**, *Seguir viendo* (con progreso), *Mi lista*, **la temporada actual, Populares y Recién añadidos** con pósters. Toca una serie para ver sus temporadas y episodios; mientras ves un anime, **Episodios de la serie** te deja saltar a cualquier capítulo. **Modo maratón**: una temporada entera (o desde el episodio que elijas) seguida, sin tocar nada. **Audio y subtítulos** (japonés, doblaje latino…) desde el teléfono. |
+| **Explorar** | Búsqueda en YouTube con sugerencias, búsquedas recientes y voz. Tu **Inicio, Suscripciones, Ver más tarde, Historial, Me gusta y Listas**, más videos relacionados. Las listas siguen cargando al bajar, en YouTube y en Crunchyroll, y Explorar recuerda dónde ibas. |
+| **Acciones de YouTube** | Me gusta, Ver más tarde, guardar en una lista y suscribirte desde el teléfono. Toca el nombre del canal para ver sus videos, directos y listas. |
+| **¿Qué veo hoy?** | En *Explorar*: tres sugerencias con su motivo, según lo que dejaste a medias, tus series, tus suscripciones y el tiempo que tengas. Se calculan en tu PC. |
+| **Órdenes de voz** | El micrófono de arriba (o el del widget): pon una serie y su episodio, busca, pausa, adelanta, volumen, temporizadores, guardar para más tarde… |
+| **Widget y botón rápido** | Controles en la pantalla de inicio y un botón de ajustes rápidos que pausa la TV, sin abrir la app. |
+| **Anime** | Un modo Crunchyroll propio: **busca anime**, *Seguir viendo* (con progreso), *Mi lista*, **la temporada actual, Populares y Recién añadidos** con pósters. Explora **por género** y filtra por **doblado al español**. Toca una serie para ver sus temporadas y episodios; mientras ves un anime, **Episodios de la serie** te deja saltar a cualquier capítulo. **Modo maratón**: una temporada entera (o desde el episodio que elijas) seguida, sin tocar nada. **Audio y subtítulos** (japonés, doblaje latino…) desde el teléfono. |
 | **Música y streaming** | **YouTube Music** (buscar, Explorar, Biblioteca, Me gusta, Historial; siguiente y anterior canción desde el teléfono), accesos a **Netflix** y **Disney+** que se abren en la TV. Los videos se abren siempre en el navegador que tiene la extensión, aunque esté cerrado (se elige en la app del PC: *Ajustes → Abrir videos en*). |
 | **Temas** | Siete temas en *Más → Tema*: Carbón, **Cristal** y **Atardecer** (glassmorphism), **Neón**, Abismo, Oro y **Sakura** (claro). |
 | **Pantalla del teléfono en la TV** | *Más → Mostrar mi pantalla en la TV* duplica el teléfono en vivo, con sonido en Android 10 o más nuevo. Se detiene desde el teléfono, la notificación, **Esc** o doble clic en el PC. |
@@ -106,11 +157,11 @@ Tu propio *Wrapped*, cada mes: horas vistas, tus series, canales y artistas favo
   <tr>
     <td align="center"><img src="docs/screenshots/control.png" width="200"><br><sub>Reproduciendo</sub></td>
     <td align="center"><img src="docs/screenshots/queue.png" width="200"><br><sub>Cola + modo fiesta</sub></td>
-    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime · Esta semana</sub></td>
+    <td align="center"><img src="docs/screenshots/anime.png" width="200"><br><sub>Anime por género</sub></td>
     <td align="center"><img src="docs/screenshots/search.png" width="200"><br><sub>Búsqueda</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Biblioteca de YouTube</sub></td>
+    <td align="center"><img src="docs/screenshots/explore.png" width="200"><br><sub>Explorar YouTube</sub></td>
     <td align="center"><img src="docs/screenshots/touchpad.png" width="200"><br><sub>Touchpad</sub></td>
     <td align="center"><img src="docs/screenshots/more.png" width="200"><br><sub>Resumen y rutinas</sub></td>
     <td align="center"><img src="docs/screenshots/recap.png" width="200"><br><sub>Tu resumen</sub></td>
@@ -119,6 +170,12 @@ Tu propio *Wrapped*, cada mes: horas vistas, tus series, canales y artistas favo
     <td align="center"><img src="docs/screenshots/routine.png" width="200"><br><sub>Editor de rutinas</sub></td>
     <td align="center"><img src="docs/screenshots/guest.png" width="200"><br><sub>Página del invitado</sub></td>
     <td align="center" colspan="2"><img src="docs/screenshots/pc.png" width="420"><br><sub>App del PC (vive en la bandeja del sistema)</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tonight.png" width="200"><br><sub>¿Qué veo hoy?</sub></td>
+    <td align="center"><img src="docs/screenshots/voice.png" width="200"><br><sub>Órdenes de voz</sub></td>
+    <td align="center"><img src="docs/screenshots/channel.png" width="200"><br><sub>Canal de YouTube</sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -166,7 +223,7 @@ La extensión va en el navegador donde ves los videos.
 Listo. Reproduce algo en el navegador y aparecerá en el teléfono.
 
 > [!TIP]
-> En teléfonos Xiaomi, Redmi y POCO, ve a *Ajustes → Aplicaciones → Mando → Ahorro de batería* y elige **Sin restricciones**. Si no, MIUI/HyperOS puede cerrar los controles de la pantalla de bloqueo en segundo plano.
+> Si el widget no se añade solo, mantén pulsada la pantalla de inicio → *Widgets* → **Mando**. En teléfonos Xiaomi, Redmi y POCO, ve a *Ajustes → Aplicaciones → Mando → Ahorro de batería* y elige **Sin restricciones**. Si no, MIUI/HyperOS puede cerrar los controles de la pantalla de bloqueo en segundo plano.
 
 ### Actualizar
 
@@ -205,7 +262,7 @@ flowchart LR
 ```
 
 - **App del PC** (`pc/`, Electron). Corre el servidor local, muestra el código de emparejamiento y habla con Windows mediante [koffi](https://koffi.dev): `SendInput` para ratón y teclado, COM de Core Audio para volumen y salidas, y gestión de energía para suspender y apagar. También guarda la cola.
-- **Extensión** (`extension/`, Manifest V3). Encuentra el `<video>` de cada pestaña, informa qué se reproduce y ejecuta las órdenes (adelantar, saltar, subtítulos…). Lee tu biblioteca de YouTube y Crunchyroll con la sesión que ya tienes abierta en el navegador. El permiso `cookies` solo se usa para firmar esas peticiones a YouTube, en tu propio PC. No envía nada a ningún servidor aparte de esos sitios.
+- **Extensión** (`extension/`, Manifest V3). Encuentra el `<video>` de cada pestaña, informa qué se reproduce y ejecuta las órdenes (adelantar, saltar, subtítulos…). Lee tu biblioteca de YouTube y Crunchyroll con la sesión que ya tienes abierta en el navegador. El permiso `cookies` solo se usa para firmar esas peticiones a YouTube, en tu propio PC. Solo da Me gusta, guarda o se suscribe cuando tocas el botón (o lo dices). No envía nada a ningún servidor aparte de esos sitios.
 - **App del teléfono** (`movil/`, Capacitor + React + Vite). La interfaz es web, con un plugin nativo para descubrir el PC en la red, las teclas de volumen, la voz, compartir y Wake-on-LAN. Además tiene un servicio en primer plano con `MediaSession`, un proveedor de volumen remoto y un `MediaRoute2ProviderService`. Android 13 y posteriores exigen este último para dar las teclas de volumen a una sesión remota.
 
 ### Privacidad y seguridad
@@ -213,6 +270,7 @@ flowchart LR
 - Todo funciona en tu red local. No hay cuentas, ni nube, ni telemetría.
 - Un teléfono solo puede conectarse después de escribir el código que aparece en la pantalla del PC. Cada teléfono recibe su propio token, y puedes quitarlo desde la app del PC cuando quieras.
 - El socket de la extensión solo acepta conexiones desde `127.0.0.1` con origen `chrome-extension://`.
+- La voz la transcribe el servicio de voz de tu teléfono (normalmente el de Google). Mando solo recibe el texto.
 - A SponsorBlock se le consulta por prefijo de hash, así que no sabe qué video estás viendo.
 - Los invitados de una fiesta solo llegan a su página mientras el modo fiesta está activo, con una clave al azar que cambia cada vez. Pueden buscar y añadir videos de YouTube; no pueden controlar nada más.
 
@@ -256,12 +314,12 @@ Después ejecuta `./gradlew assembleRelease`. La llave y sus propiedades están 
 mando/
 ├── pc/           App de bandeja (Electron): servidor, emparejamiento, Windows, cola
 │   ├── src/      server.js · win.js (FFI) · queue.js · store.js · youtube.js
-│   │             fiesta.js · stats.js · rutinas.js · novedades.js
+│   │             fiesta.js · stats.js · rutinas.js · novedades.js · sugerir.js
 │   └── renderer/ ventana del PC, código, página de la fiesta y su tarjeta en la TV
 ├── extension/    Extensión Manifest V3: control del reproductor, biblioteca, saltos
 ├── movil/        App de Android (Capacitor + React)
 │   ├── src/      pantallas, conexión, puente nativo
-│   └── android/  plugin nativo, servicio MediaSession, proveedor de rutas, alarmas
+│   └── android/  plugin nativo, servicio MediaSession, widget, botón rápido, rutas, alarmas
 ├── tools/        generador de iconos
 └── docs/         imágenes de este README
 ```

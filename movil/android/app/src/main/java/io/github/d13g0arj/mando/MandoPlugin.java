@@ -96,6 +96,7 @@ public class MandoPlugin extends Plugin {
 
     @PluginMethod
     public void stopService(PluginCall call) {
+        if (call.getBoolean("olvidar", false)) MandoService.olvidar(getContext());
         MandoService.detener(getContext());
         call.resolve();
     }
@@ -178,6 +179,60 @@ public class MandoPlugin extends Plugin {
         JSObject r = new JSObject();
         if (pendienteAbrir != null) { r.put("url", pendienteAbrir); pendienteAbrir = null; }
         call.resolve(r);
+    }
+
+    // ---------- Voz pedida desde el widget ----------
+    private static boolean pendienteVoz = false;
+    static void pedirVoz() {
+        MandoPlugin p = instancia;
+        if (p != null && p.hasListeners("voz")) p.notifyListeners("voz", new JSObject());
+        else pendienteVoz = true;
+    }
+    @PluginMethod
+    public void getPendingVoice(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("voice", pendienteVoz);
+        pendienteVoz = false;
+        call.resolve(r);
+    }
+
+    // ---------- Widget y botón de ajustes rápidos ----------
+    @PluginMethod
+    public void pinWidget(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean ok = false;
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(getContext());
+        android.content.ComponentName w = new android.content.ComponentName(getContext(), MandoWidget.class);
+        int antes = m.getAppWidgetIds(w).length;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { ok = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(w, null, null); }
+            catch (Exception ignored) {}
+        }
+        if (!ok) { r.put("ok", false); call.resolve(r); return; }
+        // Xiaomi y otros dicen que sí aunque el permiso esté denegado y no muestran nada:
+        // si no apareció ningún diálogo ni un widget nuevo, no funcionó.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            boolean anadido = m.getAppWidgetIds(w).length > antes;
+            Activity a = getActivity();
+            r.put("ok", anadido || a == null || !a.hasWindowFocus());
+            r.put("added", anadido);
+            call.resolve(r);
+        }, 1500);
+    }
+
+    @PluginMethod
+    public void addTile(PluginCall call) {
+        JSObject r = new JSObject();
+        if (Build.VERSION.SDK_INT < 33) { r.put("ok", false); call.resolve(r); return; }
+        android.app.StatusBarManager sb = getContext().getSystemService(android.app.StatusBarManager.class);
+        try {
+            sb.requestAddTileService(new android.content.ComponentName(getContext(), MandoTile.class), "Mando",
+                    android.graphics.drawable.Icon.createWithResource(getContext(), R.drawable.ic_stat_mando), getContext().getMainExecutor(), res -> {
+                        r.put("ok", res == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || res == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED);
+                        r.put("ya", res == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED);
+                        call.resolve(r);
+                    });
+        } catch (Exception e) { r.put("ok", false); call.resolve(r); }
     }
 
     // ---------- Rutinas: encender el PC a su hora ----------

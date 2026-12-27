@@ -238,7 +238,7 @@ input[type='range'].mudo::-webkit-slider-runnable-track { background: linear-gra
 .res .dur.vivo { background: #e3342c; font-family: var(--font); }
 .res b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 560; line-height: 1.3; margin-bottom: 4px; }
 .res small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.resultados .res { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.resultados .res { content-visibility: auto; contain-intrinsic-size: auto 83.25px; }
 .mas-abajo { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; color: var(--muted); font-size: 13.5px; }
 .mas-abajo .boton { width: auto; }
 .mas-abajo .gira { animation: girar-mas 0.9s linear infinite; }
@@ -878,3 +878,65 @@ input[type='range'].mudo::-webkit-slider-runnable-track { background: linear-gra
 .editor-vol { margin: -4px 0 6px; }
 .editor-botones { display: flex; gap: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--line); }
 .editor-botones .boton { height: 46px; }
+
+/* ---------- 1.10: filtros, canal, acciones de YouTube, voz y ¿Qué veo hoy? ---------- */
+.filtros { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 8px; scrollbar-width: none; }
+.filtros::-webkit-scrollbar { display: none; }
+.filtros button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 13.5px; font-weight: 570; white-space: nowrap; }
+.filtros button:active { background: var(--surface-2); }
+.filtros button.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
+.filtros.generos { margin-top: 10px; }
+
+.canal-cab { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.canal-foto { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--surface-2); overflow: hidden; }
+.canal-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.canal-cab b { display: block; font-size: 17px; font-weight: 620; line-height: 1.25; }
+.canal-cab small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.canal-sus { flex: none; width: auto; height: 40px; padding: 0 14px; font-size: 13.5px; }
+
+.info-canal { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; color: var(--muted); font-size: inherit; text-align: left; }
+.info-canal span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info-canal svg { flex: none; }
+
+.acciones-yt { margin-top: 8px; }
+.acciones-yt.cargando button { opacity: 0.6; }
+.hoja .acciones-yt { margin: 8px 6px 6px; }
+.hoja .acciones-yt button { background: var(--surface-2); }
+
+.barra-der { display: flex; align-items: center; gap: 8px; }
+.chip.mic-barra { width: 42px; height: 42px; padding: 0; justify-content: center; color: var(--accent); }
+.chip.mic-barra:active { background: var(--accent-soft); }
+
+.hoja-voz .buscador { margin: 4px 6px 6px; }
+.voz-estado { display: flex; align-items: center; gap: 10px; margin: 14px; font-size: 15px; font-weight: 550; line-height: 1.35; }
+.voz-estado.mal svg { flex: none; color: var(--bad); }
+.voz-ondas { display: inline-flex; align-items: center; gap: 3px; height: 18px; flex: none; }
+.voz-ondas i { width: 3px; height: 16px; border-radius: 2px; background: var(--accent); animation: onda 0.9s ease-in-out infinite; }
+.voz-ondas i:nth-child(2) { animation-delay: 0.15s; }
+.voz-ondas i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes onda { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+.voz-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 8px 8px; }
+.voz-botones .boton { height: 48px; }
+.voz-ejemplos { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px 12px; }
+.voz-ejemplos button { min-height: 38px; padding: 7px 13px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13.5px; text-align: left; }
+.voz-ejemplos button:active { background: var(--surface-3); }
+.hoja-voz .resultados { padding: 0 10px; max-height: 40vh; overflow-y: auto; }
+
+.quever { max-height: 88vh; display: flex; flex-direction: column; }
+.quever .filtros { margin: 0; padding: 2px 8px 10px; flex: none; }
+.quever-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 8px; min-height: 318px; }
+.quever-item { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.quever-ver { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+.quever-ver:active { opacity: 0.75; }
+.quever .mini { position: relative; width: 148px; aspect-ratio: 16 / 9; flex: none; border-radius: 12px; overflow: hidden; background: var(--surface-2) center / cover no-repeat; }
+.quever .grow { min-width: 0; }
+.quever-play { position: absolute; inset: 0; margin: auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.62); color: #fff; }
+.quever .dur { position: absolute; right: 5px; bottom: 6px; padding: 1px 5px; border-radius: 5px; background: rgba(0, 0, 0, 0.82); color: #fff; font: 600 11px var(--mono); }
+.quever .avance { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); transform-origin: left; }
+.quever-ver b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 580; line-height: 1.3; }
+.quever-ver small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quever-ver em { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; color: var(--accent); font-size: 12px; font-style: normal; font-weight: 570; line-height: 1.3; }
+.quever-ver em svg { flex: none; margin-top: 2px; }
+.quever .act-texto { padding: 24px 6px; }
+.quever-otras { flex: none; height: 48px; margin: 10px 8px 8px; }
+@media (prefers-reduced-motion: reduce) { .voz-ondas i { animation: none; } }

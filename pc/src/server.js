@@ -14,6 +14,7 @@ const { Stats } = require('./stats');
 const { Rutinas, DESTINOS } = require('./rutinas');
 const { Novedades } = require('./novedades');
 const { Fiesta } = require('./fiesta');
+const { sugerir, deYoutube } = require('./sugerir');
 
 const PORT = 8787;
 const DISCOVERY_PORT = 8788;
@@ -527,6 +528,7 @@ class MandoServer extends EventEmitter {
           t: 'lib.result', id: r.phoneId, items: m.items || [], error: m.error || null, title: m.title || null,
           seasons: m.seasons || null, seasonId: m.seasonId || null, seriesId: m.seriesId || null,
           proximos: m.proximos || null, siguiendo: m.siguiendo ?? null, next: m.next || null,
+          canal: m.canal || null, estado: m.estado || null, cats: m.cats || null, ok: !!m.ok, exacto: !!m.exacto,
         });
         return;
       }
@@ -654,6 +656,11 @@ class MandoServer extends EventEmitter {
       // Tu resumen
       case 'stats': return this.send(ws, { t: 'stats', id: m.id, stats: this.stats.resumen(String(m.periodo || 'mes')) });
 
+      // ¿Qué veo hoy?
+      case 'sugerir':
+        return this.sugerencias(m).then((r) => this.send(ws, { t: 'sugerencias', id: m.id, ...r }))
+          .catch(() => this.send(ws, { t: 'sugerencias', id: m.id, items: [], error: 'fail' }));
+
       // Rutinas
       case 'rutina.poner': if (m.rutina && typeof m.rutina === 'object') this.rutinas.poner(m.rutina); return;
       case 'rutina.quitar': return this.rutinas.quitar(String(m.id || ''));
@@ -706,6 +713,25 @@ class MandoServer extends EventEmitter {
       // Vista previa de la pantalla
       case 'screen': if (m.on) this.screenWatchers.add(ws); else this.screenWatchers.delete(ws); return;
     }
+  }
+
+  // Tres propuestas entre lo que tienes a medias, los estrenos de tus series y tu YouTube.
+  async sugerencias(m) {
+    if (!this.ext) return { items: [], error: 'noext' };
+    const c = this.candidatos;
+    if (!c || Date.now() - c.at > 10 * 60000 || m.recargar) {
+      const [cr, subs, home, later] = await Promise.all(['cr.pendientes', 'yt.subs', 'yt.home', 'yt.later'].map((k) => this.pedirExt(k, null, 30000)));
+      const lista = [
+        ...((this.novedades.datos && this.novedades.datos.items) || []).map((v) => ({ ...v, tipo: 'nuevo', mins: parseInt(v.duration, 10) || null })),
+        ...((cr && cr.items) || []).map((v) => ({ ...v, tipo: v.progress > 0.02 ? 'medias' : 'toca' })),
+        ...deYoutube(later, 'tarde'), ...deYoutube(subs, 'subs'), ...deYoutube(home, 'inicio'),
+      ];
+      if (!lista.length) return { items: [], error: 'vacio' };
+      this.candidatos = { lista, at: Date.now() };
+    }
+    const minutos = Number(m.minutos) > 0 ? Math.min(600, Number(m.minutos)) : null;
+    const excluir = Array.isArray(m.excluir) ? m.excluir.slice(0, 100).map(String) : [];
+    return { items: sugerir({ candidatos: this.candidatos.lista, gustos: this.stats.gustos(), minutos, excluir, ahora: this.nowPlaying && this.nowPlaying.url }) };
   }
 
   outputs() {

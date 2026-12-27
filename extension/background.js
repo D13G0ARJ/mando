@@ -318,6 +318,40 @@ async function ytPost(url, cur, body) {
   return j;
 }
 
+// Sesión de YouTube (datos del cliente web) para llamar a su API: se lee de una página y dura media hora.
+let ytSes = null;
+async function ytApi(ruta, extra) {
+  if (!ytSes || Date.now() - ytSes.at > 1800000) {
+    const html = await ytFetch('https://www.youtube.com/feed/playlists');
+    const c = ytCfg(html);
+    if (!c.v) throw new Error('youtube');
+    if (!/"LOGGED_IN":true/.test(html)) throw new Error('login');
+    ytSes = { ...c, at: Date.now() };
+  }
+  try {
+    return await ytPost(`https://www.youtube.com/youtubei/v1/${ruta}?prettyPrint=false`, ytSes, {
+      context: { client: { clientName: 'WEB', clientVersion: ytSes.v, hl: ytSes.hl, gl: ytSes.gl, visitorData: ytSes.vd } }, ...extra,
+    });
+  } catch (e) { ytSes = null; throw e; }
+}
+
+const esVideo = (v) => /^[\w-]{11}$/.test(String(v || ''));
+const esCanal = (v) => /^UC[\w-]{22}$/.test(String(v || ''));
+
+// Me gusta, guardar en listas y suscribirse. Solo se llama cuando el usuario toca el botón en el teléfono.
+async function ytAccion({ a, on, video, canal, lista } = {}) {
+  if (a === 'like' && esVideo(video)) await ytApi(on ? 'like/like' : 'like/removelike', { target: { videoId: video } });
+  else if (a === 'lista' && esVideo(video) && /^[\w-]{2,64}$/.test(String(lista || ''))) {
+    const r = await ytApi('browse/edit_playlist', {
+      playlistId: lista,
+      actions: [on ? { action: 'ACTION_ADD_VIDEO', addedVideoId: video } : { action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID', removedVideoId: video }],
+    });
+    if (r.status && r.status !== 'STATUS_SUCCEEDED') throw new Error('youtube');
+  } else if (a === 'suscribir' && esCanal(canal)) await ytApi(on ? 'subscription/subscribe' : 'subscription/unsubscribe', { channelIds: [canal] });
+  else throw new Error('orden');
+  return { items: [], ok: true };
+}
+
 // cursor: la marca de la página anterior para traer la siguiente (null = primera página).
 async function library(kind, arg, cursor) {
   const cur = cursor ? leerCursor(cursor) : null;
@@ -337,6 +371,31 @@ async function library(kind, arg, cursor) {
     const r = ytParse(await ytFetch('https://www.youtube.com/playlist?list=' + encodeURIComponent(arg)));
     return { items: r.items.filter((x) => x.kind === 'video'), title: r.title || 'Lista', next: r.next };
   }
+  if (kind === 'yt.canal') {
+    let id = arg?.id;
+    const tab = YT_TABS.includes(arg?.tab) ? arg.tab : 'videos';
+    try {
+      if (!esCanal(id) && esVideo(arg?.video)) id = ytEstado(arg.video, await ytApi('next', { videoId: arg.video })).canal?.id;
+      if (!esCanal(id)) return { items: [], error: 'youtube' };
+      return ytCanal(await ytFetch(`https://www.youtube.com/channel/${id}/${tab}`), tab) || { items: [], error: 'youtube' };
+    } catch (e) { return { items: [], error: e.message === 'login' ? 'login' : 'youtube' }; }
+  }
+  if (kind === 'yt.estado' || kind === 'yt.accion') {
+    try {
+      if (kind === 'yt.accion') return await ytAccion(arg);
+      if (!esVideo(arg?.video)) return { items: [], error: 'novideo' };
+      const [n, l, wl] = await Promise.all([
+        ytApi('next', { videoId: arg.video }),
+        ytApi('playlist/get_add_to_playlist', { videoIds: [arg.video], excludeWatchLater: false }),
+        ytFetch(YT_FEEDS['yt.later'].url).catch(() => ''),
+      ]);
+      const estado = ytEstado(arg.video, n, l);
+      // YouTube no dice bien si está en «Ver más tarde»: se mira en la propia lista.
+      const later = estado.listas.find((x) => x.id === 'WL');
+      if (later) later.dentro = ytParse(wl).items.some((x) => x.id === arg.video);
+      return { items: [], estado };
+    } catch (e) { return { items: [], error: e.message === 'login' ? 'login' : 'youtube' }; }
+  }
   if (kind === 'yt.related') {
     const np = currentTab && tabs.get(currentTab)?.lastNp;
     const id = arg || (np && np.site === 'youtube' && new URL(np.url).searchParams.get('v'));
@@ -349,7 +408,10 @@ async function library(kind, arg, cursor) {
     if (kind === 'cr.watchlist') return await crWatchlist(crFetch, cur);
     if (kind === 'cr.novedades') return await crNovedades(crFetch);
     if (kind === 'cr.search') return await crSearch(crFetch, String(arg || '').slice(0, 100), cur);
-    if (kind === 'cr.browse') return await crBrowse(crFetch, String(arg || 'populares'), cur);
+    if (kind === 'cr.browse') return await crBrowse(crFetch, arg, cur);
+    if (kind === 'cr.categorias') return await crCategorias(crFetch);
+    if (kind === 'cr.find') return await crFind(crFetch, arg);
+    if (kind === 'cr.pendientes') return await crPendientes(crFetch);
     if (kind === 'cr.episodes') {
       let { seriesId, seasonId } = arg || {};
       if (!seriesId) {

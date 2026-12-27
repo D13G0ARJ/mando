@@ -7,6 +7,7 @@ import { AvisoActualizacion, VERSION_APP } from '../actualizacion';
 import { TEMAS, temaGuardado, cambiarTema } from '../tema';
 import { TarjetaEspejo } from '../espejo';
 import { TarjetaResumen } from './Resumen';
+import { TarjetaAtajos } from '../atajos';
 import { TarjetaRutinas } from './Rutinas';
 
 const MINUTOS = [15, 30, 45, 60, 90, 120];
@@ -81,6 +82,8 @@ export default function Mas() {
       </section>
 
       <SelectorTema />
+
+      <TarjetaAtajos />
 
       <section className="tarjeta">
         <h3>Ajustes</h3>

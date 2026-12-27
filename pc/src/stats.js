@@ -55,6 +55,8 @@ class Stats {
     const M = (this.d.meses[m] ||= { s: 0, sitios: {}, items: {} });
     M.s += seg;
     M.sitios[c.site] = (M.sitios[c.site] || 0) + seg;
+    const H = ((M.hs ||= {})[hora] ||= {}); // qué servicio se ve a cada hora (para «¿Qué veo hoy?»)
+    H[c.site] = (H[c.site] || 0) + seg;
     const ik = c.site + '|' + c.nombre;
     const it = (M.items[ik] ||= { site: c.site, nombre: c.nombre, tipo: c.tipo, s: 0, dias: 0, ult: '' });
     it.s += seg;
@@ -63,6 +65,24 @@ class Stats {
     // Los días sueltos solo hacen falta para la racha y las horas: se guardan 400.
     const claves = Object.keys(this.d.dias);
     if (claves.length > 400) for (const x of claves.sort().slice(0, claves.length - 400)) delete this.d.dias[x];
+  }
+
+  // Lo que más ves (últimos 3 meses) y qué servicio sueles usar a esta hora (±1 h).
+  gustos(cuando = new Date()) {
+    const horas = {}, sitios = {};
+    const h = cuando.getHours();
+    for (const m of Object.keys(this.d.meses).sort().slice(-3)) {
+      const M = this.d.meses[m];
+      for (const it of Object.values(M.items)) {
+        const k = it.nombre.toLowerCase();
+        horas[k] = (horas[k] || 0) + it.s / 3600;
+      }
+      for (const x of [h - 1, h, h + 1]) for (const [s, v] of Object.entries((M.hs || {})[(x + 24) % 24] || {})) sitios[s] = (sitios[s] || 0) + v;
+    }
+    const total = Object.values(sitios).reduce((a, b) => a + b, 0);
+    for (const s of Object.keys(sitios)) sitios[s] /= total;
+    // Con menos de una hora apuntada todavía no dice nada.
+    return { horas, sitios: total >= 3600 ? sitios : {} };
   }
 
   // Resumen de un periodo: 'mes' (el actual), 'anio' (el actual) o 'YYYY-MM'.

@@ -9,6 +9,9 @@ import { toque } from '../nativo';
 import { AvisoActualizacion } from '../actualizacion';
 import { Carrusel } from './Explorar';
 import { FilaEspejo } from '../espejo';
+import { AccionesYT, idDeVideo } from '../youtube';
+import { irACanal } from '../navegar';
+import { BotonQueVer } from '../quever';
 
 export function fmt(t) {
   t = Math.max(0, Math.floor(t || 0));
@@ -146,7 +149,9 @@ function Reproductor({ np }) {
 
       <div className="info">
         <h2>{np.title}</h2>
-        {np.subtitle && <p>{np.subtitle}</p>}
+        {np.subtitle && (np.site === 'youtube' && idDeVideo(np.url)
+          ? <button className="info-canal" onClick={() => { toque(); irACanal({ video: idDeVideo(np.url) }, np.subtitle); }}><span>{np.subtitle}</span><ChevronRight size={16} /></button>
+          : <p>{np.subtitle}</p>)}
       </div>
 
       {np.live ? (
@@ -198,6 +203,7 @@ function Reproductor({ np }) {
         )}
         <button onClick={() => player('seek', 85)}><FastForward size={20} /><span>+85 s</span></button>
       </div>
+      {np.site === 'youtube' && <AccionesYT url={np.url} />}
       {['youtube', 'ytmusic', 'crunchyroll'].includes(np.site) && (
         <button className="fila-atajo seguir-tel" onClick={() => { toque(true); send({ t: 'handoff' }); }}>
           <Smartphone size={20} />
@@ -235,7 +241,7 @@ function HojaIdioma({ tracks, cerrar }) {
     </button>
   ));
   return (
-    <div className="velo" onClick={cerrar}>
+    <div className="velo" data-escape onClick={cerrar}>
       <div className="hoja hoja-act" onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
           <div className="grow"><b>Audio y subtítulos</b><small>Los subtítulos dependen del audio elegido</small></div>
@@ -272,7 +278,7 @@ function HojaCalidad({ q, sitio, cerrar }) {
     </button>
   );
   return (
-    <div className="velo" onClick={cerrar}>
+    <div className="velo" data-escape onClick={cerrar}>
       <div className="hoja" onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
           <div className="grow">
@@ -305,6 +311,7 @@ function Vacio({ ext, online, irA }) {
           <button key={id} className={'atajo ' + id} onClick={() => abrirServicio(id, irA)}><span>{SITIOS[id].nombre}</span></button>
         ))}
       </div>
+      <BotonQueVer />
       <FilaEspejo />
       {ext && online && (
         <div className="vacio-carrusel">

@@ -73,7 +73,22 @@ public class MandoService extends Service {
     private Bitmap art = null;
     private Object router, rutaCb; // MediaRouter2 (Android 11+)
 
+    // Datos de conexión guardados: el widget y el botón rápido arrancan el servicio con la app cerrada.
+    private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("mando_conexion", MODE_PRIVATE); }
+    static boolean emparejado(Context c) { return prefs(c).contains("token"); }
+    static void olvidar(Context c) { prefs(c).edit().clear().apply(); MandoWidget.actualizar(c); MandoTile.actualizar(c); }
+
+    /** Intent de una orden (pausa, +10 s, volumen…) para widget, botón rápido y notificación. */
+    static Intent orden(Context c, String a) { return new Intent(c, MandoService.class).setAction(ACCION).putExtra("a", a); }
+
+    // Lo que muestran el widget y el botón rápido.
+    static volatile String titulo = null, subtitulo = "";
+    static volatile boolean sonando = false, enLinea = false;
+    static volatile Bitmap portada = null;
+
     static void iniciar(Context ctx, String host, int port, String token, String name, boolean volumeKeys) {
+        prefs(ctx).edit().putString("host", host).putInt("port", port).putString("token", token)
+                .putString("name", name).putBoolean("volumeKeys", volumeKeys).apply();
         Intent i = new Intent(ctx, MandoService.class);
         i.putExtra("host", host); i.putExtra("port", port); i.putExtra("token", token);
         i.putExtra("name", name); i.putExtra("volumeKeys", volumeKeys);
@@ -166,19 +181,22 @@ public class MandoService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACCION.equals(intent.getAction())) {
             String a = intent.getStringExtra("a");
-            if ("toggle".equals(a)) player("toggle", null);
-            else if ("next".equals(a)) player("next", null);
-            else if ("back10".equals(a)) player("seek", -10);
-            else if ("fwd10".equals(a)) player("seek", 10);
-            else if ("cerrar".equals(a)) { stopSelf(); }
+            if ("cerrar".equals(a)) { arrancarPrimerPlano(); stopSelf(); return START_NOT_STICKY; }
+            arrancarPrimerPlano();
+            // Desde el widget con la app cerrada: primero se conecta y la orden sale al abrir la conexión.
+            if (url == null && !configurar()) { stopSelf(); return START_NOT_STICKY; }
+            if (conectado) hacer(a);
+            else { pendiente = a; pendienteDesde = System.currentTimeMillis(); reintento = 0; main.removeCallbacks(conectarLuego); conectar(); }
             return START_STICKY;
         }
-        if (intent != null && intent.hasExtra("host")) {
-            String nuevo = "ws://" + intent.getStringExtra("host") + ":" + intent.getIntExtra("port", 8787)
-                    + "/ws/phone?kind=service&token=" + android.net.Uri.encode(intent.getStringExtra("token"));
-            pcName = intent.getStringExtra("name");
+        if (url == null || (intent != null && intent.hasExtra("host"))) {
+            android.content.SharedPreferences p = prefs(this);
+            if (!p.contains("token")) { arrancarPrimerPlano(); stopSelf(); return START_NOT_STICKY; }
+            String nuevo = "ws://" + p.getString("host", "") + ":" + p.getInt("port", 8787)
+                    + "/ws/phone?kind=service&token=" + android.net.Uri.encode(p.getString("token", ""));
+            pcName = p.getString("name", "PC");
             nombrePc = pcName;
-            volumeKeys = intent.getBooleanExtra("volumeKeys", true);
+            volumeKeys = p.getBoolean("volumeKeys", true);
             if (volumeKeys) session.setPlaybackToRemote(volumen); else session.setPlaybackToLocal(android.media.AudioManager.STREAM_MUSIC);
             rutaPc(volumeKeys);
             arrancarPrimerPlano();
@@ -191,6 +209,29 @@ public class MandoService extends Service {
             arrancarPrimerPlano();
         }
         return START_STICKY;
+    }
+
+    private String pendiente = null; // orden que espera a que haya conexión
+    private long pendienteDesde = 0;
+    private final Runnable conectarLuego = this::conectar;
+
+    // Arranque sin la app: usa los datos guardados.
+    private boolean configurar() {
+        if (!emparejado(this)) return false;
+        onStartCommand(null, 0, 0);
+        return url != null;
+    }
+
+    private void hacer(String a) {
+        if (a == null) return;
+        switch (a) {
+            case "toggle": player("toggle", null); break;
+            case "next": player("next", null); break;
+            case "back10": player("seek", -10); break;
+            case "fwd10": player("seek", 10); break;
+            case "volup": enviar("{\"t\":\"volume\",\"step\":5}"); break;
+            case "voldown": enviar("{\"t\":\"volume\",\"step\":-5}"); break;
+        }
     }
 
     private void arrancarPrimerPlano() {
@@ -208,6 +249,9 @@ public class MandoService extends Service {
         detenido = true;
         main.removeCallbacksAndMessages(null);
         if (instancia == this) instancia = null;
+        enLinea = false; sonando = false; titulo = null; portada = null;
+        MandoWidget.actualizar(this);
+        MandoTile.actualizar(this);
         rutaPc(false);
         if (ws != null) ws.close(1000, null);
         session.setActive(false);
@@ -220,10 +264,18 @@ public class MandoService extends Service {
     // ---------- Conexión ----------
     private void conectar() {
         if (detenido || url == null) return;
+        if (ws != null) ws.cancel();
         ws = http.newWebSocket(new Request.Builder().url(url).build(), new WebSocketListener() {
             @Override public void onOpen(WebSocket s, Response r) {
                 reintento = 0;
-                main.post(() -> { conectado = true; actualizar(); });
+                main.post(() -> {
+                    if (s != ws) return;
+                    conectado = true;
+                    actualizar();
+                    // Una orden vieja (el PC tardó en aparecer) ya no se manda.
+                    if (pendiente != null && System.currentTimeMillis() - pendienteDesde < 8000) hacer(pendiente);
+                    pendiente = null;
+                });
             }
             @Override public void onMessage(WebSocket s, String text) {
                 main.post(() -> recibir(text));
@@ -242,7 +294,7 @@ public class MandoService extends Service {
             if (detenido) return;
             if (code == 4001 || code == 401) { stopSelf(); return; } // el PC quitó este teléfono
             reintento++;
-            main.postDelayed(this::conectar, Math.min(1000L * reintento, 10000L));
+            main.postDelayed(conectarLuego, Math.min(1000L * reintento, 10000L));
         });
     }
 
@@ -309,7 +361,17 @@ public class MandoService extends Service {
 
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.notify(ID_NOTIF, construir());
+
+        enLinea = conectado;
+        sonando = playing && conectado;
+        titulo = np == null ? null : np.optString("title");
+        subtitulo = np == null ? "" : np.optString("subtitle");
+        portada = np == null ? null : art;
+        // Solo se redibujan si cambió algo que muestran (el estado llega varias veces por minuto).
+        String clave = enLinea + "|" + sonando + "|" + titulo + "|" + subtitulo + "|" + System.identityHashCode(portada);
+        if (!clave.equals(claveVista)) { claveVista = clave; MandoWidget.actualizar(this); MandoTile.actualizar(this); }
     }
+    private String claveVista = "";
 
     private Notification construir() {
         boolean playing = np != null && np.optBoolean("playing");
@@ -341,8 +403,7 @@ public class MandoService extends Service {
     }
 
     private PendingIntent accion(String a, int code) {
-        Intent i = new Intent(this, MandoService.class).setAction(ACCION).putExtra("a", a);
-        return PendingIntent.getService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return PendingIntent.getService(this, code, orden(this, a), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private void descargarArte(String u) {
