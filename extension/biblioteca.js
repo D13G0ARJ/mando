@@ -37,7 +37,7 @@ function fromLockup(l) {
 }
 
 function ytCollect(node, out, seen, depth = 0) {
-  if (!node || typeof node !== 'object' || depth > 60 || out.length >= 80) return;
+  if (!node || typeof node !== 'object' || depth > 60 || out.length >= 500) return;
   if (Array.isArray(node)) { for (const n of node) ytCollect(n, out, seen, depth + 1); return; }
   const v = node.videoRenderer || node.gridVideoRenderer || node.compactVideoRenderer || node.playlistVideoRenderer || node.playlistPanelVideoRenderer;
   if (v && v.videoId) {
@@ -78,6 +78,46 @@ function ytInitialData(html) {
   try { return JSON.parse(m[1]); } catch { return null; }
 }
 
+// Marca para pedir la página siguiente: está en el último elemento de la lista con más videos
+// (continuationItemRenderer en el formato clásico, continuationItemViewModel en el nuevo).
+function ytContToken(el) {
+  const c = el && (el.continuationItemRenderer || el.continuationItemViewModel);
+  if (!c) return null;
+  const find = (o, d = 0) => {
+    if (!o || typeof o !== 'object' || d > 12) return null;
+    if (o.continuationCommand?.token) return o.continuationCommand.token;
+    for (const k in o) { const r = find(o[k], d + 1); if (r) return r; }
+    return null;
+  };
+  return find(c);
+}
+const ytEsItem = (x) => x && (x.videoRenderer || x.playlistVideoRenderer || x.richItemRenderer || x.lockupViewModel || x.gridVideoRenderer
+  || x.playlistVideoListRenderer || x.itemSectionRenderer || x.gridPlaylistRenderer || x.compactVideoRenderer || x.playlistRenderer);
+function ytNextToken(root) {
+  let best = null;
+  const walk = (o, d = 0) => {
+    if (!o || typeof o !== 'object' || d > 80) return;
+    if (Array.isArray(o)) {
+      const t = ytContToken(o[o.length - 1]);
+      if (t) { const n = o.filter(ytEsItem).length; if (!best || n > best.n) best = { n, t }; }
+      for (const x of o) walk(x, d + 1);
+      return;
+    }
+    for (const k in o) walk(o[k], d + 1);
+  };
+  walk(root);
+  return best ? best.t : null;
+}
+
+// Datos del cliente web que hacen falta para pedir más páginas a la API interna de YouTube.
+function ytCfg(html) {
+  const g = (k) => (html.match(new RegExp('"' + k + '":"([^"]+)"')) || [])[1] || '';
+  return { v: g('INNERTUBE_CLIENT_VERSION'), vd: g('VISITOR_DATA'), hl: g('INNERTUBE_CONTEXT_HL') || 'es-419', gl: g('INNERTUBE_CONTEXT_GL') || 'US', au: g('SESSION_INDEX') || '0' };
+}
+// El cursor viaja al teléfono y vuelve tal cual: token + datos del cliente, en base64.
+const ytCursor = (t, cfg) => (t && cfg.v ? btoa(JSON.stringify({ ...cfg, s: 'yt', t })) : null);
+function leerCursor(c) { try { return JSON.parse(atob(String(c))); } catch { return null; } }
+
 function ytParse(html, opts = {}) {
   const data = ytInitialData(html);
   if (!data) return { items: [], loggedOut: /accounts\.google\.com\/ServiceLogin/.test(html) };
@@ -86,7 +126,20 @@ function ytParse(html, opts = {}) {
   const out = [];
   ytCollect(root, out, new Set());
   const title = ytText(data?.header?.playlistHeaderRenderer?.title) || ytText(data?.header?.pageHeaderRenderer?.pageTitle) || null;
-  return { items: out, title, loggedOut: false };
+  const next = opts.related ? null : ytCursor(ytNextToken(data.contents), ytCfg(html));
+  return { items: out, title, next, loggedOut: false };
+}
+
+// Página siguiente de un feed o lista (con la sesión del navegador: auth la da background.js).
+async function ytMas(fetchJson, cur) {
+  const j = await fetchJson('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', cur, {
+    context: { client: { clientName: 'WEB', clientVersion: cur.v, hl: cur.hl, gl: cur.gl, visitorData: cur.vd } },
+    continuation: cur.t,
+  });
+  const root = j.onResponseReceivedActions || j.onResponseReceivedEndpoints || j.onResponseReceivedCommands || j.continuationContents || {};
+  const out = [];
+  ytCollect(root, out, new Set());
+  return { items: out, next: ytCursor(ytNextToken(root), cur) };
 }
 
 const YT_FEEDS = {
@@ -147,8 +200,14 @@ function crEpisode(p, extra = {}) {
   };
 }
 
-async function crContinue(fetcher) {
-  const j = await crApi(fetcher, '/content/v2/discover/{account}/history?page_size=40');
+// btoa solo admite Latin-1: lo demás (títulos en japonés, por ejemplo) va escapado.
+const crCursor = (o) => btoa(JSON.stringify({ s: 'cr', ...o }).replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+// ¿Hay más? Si la API da el total se usa; si no, una página llena indica que puede haber otra.
+const crHayMas = (j, desde, pedidos) => (typeof j.total === 'number' ? desde + pedidos < j.total : (j.data || []).length >= pedidos);
+
+async function crContinue(fetcher, cur) {
+  const page = cur?.p || 1;
+  const j = await crApi(fetcher, '/content/v2/discover/{account}/history?page_size=40&page=' + page);
   const seen = new Set(), out = [];
   for (const d of j.data || []) {
     const p = d.panel || d;
@@ -158,11 +217,13 @@ async function crContinue(fetcher) {
     const dur = p.episode_metadata?.duration_ms || 0;
     out.push(crEpisode(p, { progress: dur && d.playhead ? Math.min(1, (d.playhead * 1000) / dur) : 0, seriesId: sid }));
   }
-  return { items: out, title: 'Seguir viendo' };
+  const mas = (j.data || []).length >= 40 && page < 25;
+  return { items: out, title: 'Seguir viendo', next: mas ? crCursor({ p: page + 1 }) : null };
 }
 
-async function crWatchlist(fetcher) {
-  const j = await crApi(fetcher, '/content/v2/discover/{account}/watchlist?order=desc&n=60');
+async function crWatchlist(fetcher, cur) {
+  const start = cur?.start || 0;
+  const j = await crApi(fetcher, '/content/v2/discover/{account}/watchlist?order=desc&n=60&start=' + start);
   const out = [];
   for (const d of j.data || []) {
     const p = d.panel || d;
@@ -170,7 +231,7 @@ async function crWatchlist(fetcher) {
     const sid = p.id;
     out.push({ kind: 'series', id: sid, url: `${CR}/series/${sid}/${p.slug_title || ''}`, title: p.title, channel: '', meta: p.series_metadata?.episode_count ? p.series_metadata.episode_count + ' episodios' : '', thumb: crImg(p.images, 'poster_wide'), seriesId: sid });
   }
-  return { items: out, title: 'Mi lista' };
+  return { items: out, title: 'Mi lista', next: crHayMas(j, start, 60) ? crCursor({ start: start + 60 }) : null };
 }
 
 async function crEpisodes(fetcher, seriesId, seasonId) {
@@ -198,23 +259,29 @@ function crSeries(p) {
   };
 }
 
-async function crSearch(fetcher, q) {
-  const j = await crApi(fetcher, '/content/v2/discover/search?q=' + encodeURIComponent(q) + '&n=30&type=series');
+async function crSearch(fetcher, q, cur) {
+  const start = cur?.start || 0;
+  const j = await crApi(fetcher, '/content/v2/discover/search?q=' + encodeURIComponent(q) + '&n=30&type=series&start=' + start);
   const grupo = (j.data || []).find((g) => g.type === 'series') || (j.data || [])[0] || {};
-  return { items: (grupo.items || []).filter((p) => p.type === 'series').map(crSeries), title: q };
+  const items = grupo.items || [];
+  const mas = typeof grupo.count === 'number' ? start + 30 < grupo.count : items.length >= 30;
+  return { items: items.filter((p) => p.type === 'series').map(crSeries), title: q, next: mas ? crCursor({ start: start + 30 }) : null };
 }
 
 // Catálogo: populares, recién añadidos o la temporada actual (simulcast).
-async function crBrowse(fetcher, modo) {
-  let q = 'n=36&type=series&sort_by=' + (modo === 'nuevos' ? 'newly_added' : 'popularity');
+async function crBrowse(fetcher, modo, cur) {
+  let q = 'type=series&sort_by=' + (modo === 'nuevos' ? 'newly_added' : 'popularity');
   let title = modo === 'nuevos' ? 'Recién añadidos' : 'Populares';
-  if (modo === 'temporada') {
+  if (cur?.q) ({ q, title } = cur);
+  else if (modo === 'temporada') {
     const tags = (await crApi(fetcher, '/content/v2/discover/seasonal_tags')).data || [];
     const t = tags[0];
-    if (t) { q = 'n=36&type=series&sort_by=popularity&seasonal_tag=' + encodeURIComponent(t.id); title = t.localization?.title || 'Temporada actual'; }
+    if (t) { q = 'type=series&sort_by=popularity&seasonal_tag=' + encodeURIComponent(t.id); title = t.localization?.title || 'Temporada actual'; }
   }
-  const j = await crApi(fetcher, '/content/v2/discover/browse?' + q);
-  return { items: (j.data || []).filter((p) => p.type === 'series').map(crSeries), title };
+  const start = cur?.start || 0;
+  const j = await crApi(fetcher, '/content/v2/discover/browse?n=36&start=' + start + '&' + q);
+  const next = crHayMas(j, start, 36) ? crCursor({ start: start + 36, q, title }) : null;
+  return { items: (j.data || []).filter((p) => p.type === 'series').map(crSeries), title, next };
 }
 
 async function crSeriesOfEpisode(fetcher, episodeId) {

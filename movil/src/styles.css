@@ -238,6 +238,11 @@ input[type='range'].mudo::-webkit-slider-runnable-track { background: linear-gra
 .res .dur.vivo { background: #e3342c; font-family: var(--font); }
 .res b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 560; line-height: 1.3; margin-bottom: 4px; }
 .res small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resultados .res { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.mas-abajo { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; color: var(--muted); font-size: 13.5px; }
+.mas-abajo .boton { width: auto; }
+.mas-abajo .gira { animation: girar-mas 0.9s linear infinite; }
+@keyframes girar-mas { to { transform: rotate(360deg); } }
 .esqueleto .mini { animation: brillo 1.2s ease-in-out infinite; }
 .esqueleto i { display: block; height: 12px; border-radius: 6px; background: var(--surface); margin: 6px 0 10px; animation: brillo 1.2s ease-in-out infinite; }
 .esqueleto i + i { width: 60%; }
@@ -424,6 +429,7 @@ input[type='range'].mudo::-webkit-slider-runnable-track { background: linear-gra
 .c-item b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px; font-size: 13.5px; font-weight: 580; line-height: 1.3; }
 .c-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-item:active .c-img { opacity: 0.8; }
+.c-todo .c-img { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--accent); font-size: 13.5px; font-weight: 600; }
 .c-item.esq .c-img { animation: late 1.4s ease-in-out infinite; }
 .c-item.esq i { display: block; height: 10px; width: 70%; margin-top: 10px; border-radius: 5px; background: var(--surface); }
 .vacio-carrusel { width: 100%; text-align: left; }

@@ -526,7 +526,7 @@ class MandoServer extends EventEmitter {
         this.send(r.ws, {
           t: 'lib.result', id: r.phoneId, items: m.items || [], error: m.error || null, title: m.title || null,
           seasons: m.seasons || null, seasonId: m.seasonId || null, seriesId: m.seriesId || null,
-          proximos: m.proximos || null, siguiendo: m.siguiendo ?? null,
+          proximos: m.proximos || null, siguiendo: m.siguiendo ?? null, next: m.next || null,
         });
         return;
       }
@@ -621,7 +621,8 @@ class MandoServer extends EventEmitter {
       case 'player': return this.player(m.a, m.v);
       case 'open': return this.open(m.url);
       case 'yt.search':
-        return yt.search(String(m.q || '')).then((items) => this.send(ws, { t: 'yt.results', id: m.id, q: m.q, items }))
+        return yt.searchPage(String(m.q || ''), typeof m.cursor === 'string' ? m.cursor.slice(0, 200000) : null)
+          .then((r) => this.send(ws, { t: 'yt.results', id: m.id, q: m.q, items: r.items, next: r.next }))
           .catch(() => this.send(ws, { t: 'yt.results', id: m.id, q: m.q, items: [], error: true }));
       case 'yt.suggest':
         return yt.suggest(String(m.q || '')).then((items) => this.send(ws, { t: 'yt.suggest', id: m.id, items }))
@@ -680,7 +681,8 @@ class MandoServer extends EventEmitter {
       // Biblioteca (la extensión usa la sesión iniciada en el navegador)
       case 'lib': {
         const id = crypto.randomUUID();
-        if (!this.toExt({ t: 'lib', id, kind: m.kind, arg: m.arg })) {
+        const cursor = typeof m.cursor === 'string' ? m.cursor.slice(0, 200000) : undefined;
+        if (!this.toExt({ t: 'lib', id, kind: m.kind, arg: m.arg, cursor })) {
           return this.send(ws, { t: 'lib.result', id: m.id, items: [], error: 'noext' });
         }
         this.libRequests.set(id, { ws, phoneId: m.id, t: Date.now() });

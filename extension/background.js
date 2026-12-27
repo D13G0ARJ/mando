@@ -293,15 +293,49 @@ async function fetchVia(siteMatch, url, opts = {}) {
 const ytFetch = (url) => fetchVia('*://www.youtube.com/*', url, { text: true });
 const crFetch = (url, opts = {}) => fetchVia('*://www.crunchyroll.com/*', url, opts);
 
-async function library(kind, arg) {
+// Firma que pide la API interna de YouTube para responder con la sesión del usuario
+// (la misma que calcula youtube.com: SHA-1 de "hora cookie origen").
+async function ytAuth() {
+  const ts = Math.floor(Date.now() / 1000), origen = 'https://www.youtube.com';
+  const sha1 = async (v) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`${ts} ${v} ${origen}`)))]
+    .map((x) => x.toString(16).padStart(2, '0')).join('');
+  const partes = [];
+  for (const [cookie, nombre] of [['SAPISID', 'SAPISIDHASH'], ['__Secure-1PAPISID', 'SAPISID1PHASH'], ['__Secure-3PAPISID', 'SAPISID3PHASH']]) {
+    const c = await chrome.cookies.get({ url: origen, name: cookie }).catch(() => null);
+    if (c?.value) partes.push(`${nombre} ${ts}_${await sha1(c.value)}`);
+  }
+  return partes.join(' ');
+}
+async function ytPost(url, cur, body) {
+  const auth = await ytAuth();
+  const headers = {
+    'content-type': 'application/json', 'x-youtube-client-name': '1', 'x-youtube-client-version': cur.v,
+    'x-goog-authuser': cur.au || '0', 'x-origin': 'https://www.youtube.com', 'x-goog-visitor-id': cur.vd,
+    ...(auth ? { authorization: auth } : {}),
+  };
+  const j = await fetchVia('*://www.youtube.com/*', url, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (!j || j.error) throw new Error('youtube');
+  return j;
+}
+
+// cursor: la marca de la página anterior para traer la siguiente (null = primera página).
+async function library(kind, arg, cursor) {
+  const cur = cursor ? leerCursor(cursor) : null;
+  if (cursor && !cur) return { items: [], error: 'cursor' };
+  if (cur?.s === 'yt') {
+    try {
+      const r = await ytMas(ytPost, cur);
+      return { items: r.items.filter((x) => x.title && (kind !== 'yt.playlist' || x.kind === 'video')), next: r.next };
+    } catch { return { items: [], error: 'youtube' }; }
+  }
   if (YT_FEEDS[kind]) {
     const r = ytParse(await ytFetch(YT_FEEDS[kind].url));
     if (r.loggedOut) return { items: [], error: 'login' };
-    return { items: r.items.filter((x) => x.title), title: YT_FEEDS[kind].title };
+    return { items: r.items.filter((x) => x.title), title: YT_FEEDS[kind].title, next: r.next };
   }
   if (kind === 'yt.playlist') {
     const r = ytParse(await ytFetch('https://www.youtube.com/playlist?list=' + encodeURIComponent(arg)));
-    return { items: r.items.filter((x) => x.kind === 'video'), title: r.title || 'Lista' };
+    return { items: r.items.filter((x) => x.kind === 'video'), title: r.title || 'Lista', next: r.next };
   }
   if (kind === 'yt.related') {
     const np = currentTab && tabs.get(currentTab)?.lastNp;
@@ -311,11 +345,11 @@ async function library(kind, arg) {
     return { items: r.items.filter((x) => x.kind === 'video'), title: 'Relacionados' };
   }
   try {
-    if (kind === 'cr.continue') return await crContinue(crFetch);
-    if (kind === 'cr.watchlist') return await crWatchlist(crFetch);
+    if (kind === 'cr.continue') return await crContinue(crFetch, cur);
+    if (kind === 'cr.watchlist') return await crWatchlist(crFetch, cur);
     if (kind === 'cr.novedades') return await crNovedades(crFetch);
-    if (kind === 'cr.search') return await crSearch(crFetch, String(arg || '').slice(0, 100));
-    if (kind === 'cr.browse') return await crBrowse(crFetch, String(arg || 'populares'));
+    if (kind === 'cr.search') return await crSearch(crFetch, String(arg || '').slice(0, 100), cur);
+    if (kind === 'cr.browse') return await crBrowse(crFetch, String(arg || 'populares'), cur);
     if (kind === 'cr.episodes') {
       let { seriesId, seasonId } = arg || {};
       if (!seriesId) {
@@ -371,7 +405,7 @@ async function onServer(m) {
     } catch { send({ t: 'win.bounds', bounds: null }); }
   } else if (m.t === 'lib') {
     let r;
-    try { r = await library(m.kind, m.arg); } catch (e) { r = { items: [], error: 'fail' }; }
+    try { r = await library(m.kind, m.arg, m.cursor); } catch (e) { r = { items: [], error: 'fail' }; }
     send({ t: 'lib.result', id: m.id, ...r });
   } else if (m.t === 'open') {
     const site = siteOf(m.url);

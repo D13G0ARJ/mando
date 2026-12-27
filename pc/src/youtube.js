@@ -42,6 +42,63 @@ async function search(q) {
   return out.slice(0, 30);
 }
 
+// Marca de la página siguiente: en la lista con más vídeos, el último elemento es el "continuar".
+function nextToken(root) {
+  let best = null, bestN = 0;
+  const walk = (o, d) => {
+    if (!o || typeof o !== 'object' || d > 30) return;
+    if (Array.isArray(o)) {
+      const last = o[o.length - 1];
+      const c = last && (last.continuationItemRenderer || last.continuationItemViewModel);
+      if (c) {
+        const n = o.filter((x) => x && (x.videoRenderer || x.itemSectionRenderer || x.richItemRenderer)).length;
+        const t = JSON.stringify(c).match(/"token":"([^"]+)"/);
+        if (t && n >= bestN) { best = t[1]; bestN = n; }
+      }
+      for (const x of o) walk(x, d + 1);
+      return;
+    }
+    for (const k of Object.keys(o)) walk(o[k], d + 1);
+  };
+  walk(root, 0);
+  return best;
+}
+const cfgFrom = (html) => ({
+  key: (html.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1],
+  v: (html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/) || [])[1],
+  vd: (html.match(/"VISITOR_DATA":"([^"]+)"/) || [])[1],
+});
+const cursorOf = (t, cfg) => (t && cfg.v ? Buffer.from(JSON.stringify({ ...cfg, t })).toString('base64') : null);
+
+// Una página de resultados: sin cursor, la primera; con cursor, la siguiente.
+async function searchPage(q, cursor) {
+  if (!cursor) {
+    const url = 'https://www.youtube.com/results?hl=es&gl=VE&sp=EgIQAQ%253D%253D&search_query=' + encodeURIComponent(q);
+    const res = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'es-419,es;q=0.9' }, signal: AbortSignal.timeout(10000) });
+    const html = await res.text();
+    const m = html.match(/var ytInitialData\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
+    if (!m) return { items: [], next: null };
+    const data = JSON.parse(m[1]);
+    const out = [];
+    collect(data, out);
+    return { items: out, next: cursorOf(nextToken(data), cfgFrom(html)) };
+  }
+  let cur;
+  try { cur = JSON.parse(Buffer.from(String(cursor), 'base64').toString('utf8')); } catch { return { items: [], next: null }; }
+  if (!cur || !cur.t || !cur.v) return { items: [], next: null };
+  const res = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false' + (cur.key ? '&key=' + encodeURIComponent(cur.key) : ''), {
+    method: 'POST',
+    headers: { 'user-agent': UA, 'content-type': 'application/json', 'accept-language': 'es-419,es;q=0.9' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: cur.v, hl: 'es-419', gl: 'VE', visitorData: cur.vd } }, continuation: cur.t }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const j = await res.json();
+  const root = j.onResponseReceivedCommands || j.onResponseReceivedActions || j.onResponseReceivedEndpoints || {};
+  const out = [];
+  collect(root, out);
+  return { items: out, next: cursorOf(nextToken(root), cur) };
+}
+
 async function suggest(q) {
   if (!q.trim()) return [];
   const url = 'https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=es&q=' + encodeURIComponent(q);
@@ -54,4 +111,4 @@ async function suggest(q) {
   return (data[1] || []).slice(0, 8);
 }
 
-module.exports = { search, suggest };
+module.exports = { search, searchPage, suggest };

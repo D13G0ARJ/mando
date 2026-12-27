@@ -82,7 +82,7 @@ Leaving the couch? One tap pauses the TV and opens the same video in the YouTube
 | **Now playing** | Title, artwork, progress and seeking for whatever is playing in the browser. Play/pause, ±10 s, previous/next, fullscreen, captions, speed, +85 s. Double-tap the artwork to skip 10 s, swipe it to seek. |
 | **Quality** | Pick the video quality from the phone. On YouTube (1080p, 720p…) your choice is remembered and applied to the next videos. On Crunchyroll: *Highest available*, *Moderate* or *Data saver*. |
 | **Queue** | Add videos from search, from your library or from the Android share sheet (*Share → Ver en la TV* in the YouTube app). Play now, play next or add to the end. Drag to reorder. The next video starts automatically when the current one ends. |
-| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Home feed, Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. |
+| **Explore** | YouTube search with suggestions, recent searches and voice search. Your **Home feed, Subscriptions, Watch later, History, Liked videos and Playlists**, plus related videos. Lists keep loading as you scroll, on YouTube and Crunchyroll. |
 | **Anime** | A dedicated Crunchyroll mode: **search anime**, *Continue watching* (with progress), *My list*, **this season's simulcasts, Popular and Newly added** with posters. Tap a series to browse its seasons and episodes; while watching, **Series episodes** jumps to any episode. **Marathon mode** plays a whole season (or from the episode you pick) back to back. Switch **audio and subtitles** (Japanese, Latin American dub…) from the phone. |
 | **Music and streaming** | **YouTube Music** (search, Explore, Library, Liked, History; next/previous song from the phone), **Netflix** and **Disney+** shortcuts that open on the TV. Videos always open in the browser that has the extension, even if it was closed (choose it in the PC app: *Settings → Open videos in*). |
 | **Themes** | Seven themes in *More → Theme*: Carbón, **Cristal** and **Atardecer** (glassmorphism), **Neón**, Abismo, Oro and **Sakura** (light). |
@@ -208,7 +208,7 @@ flowchart LR
 ```
 
 - **PC app** (`pc/`, Electron). Runs the local server, shows the pairing code and talks to Windows through [koffi](https://koffi.dev): `SendInput` for mouse and keyboard, Core Audio COM for volume and outputs, power management for sleep and shutdown. It also stores the queue.
-- **Extension** (`extension/`, Manifest V3). Finds the `<video>` in every tab, reports what is playing and runs commands (seek, skip, captions…). It reads the YouTube and Crunchyroll library with the session you already have in the browser. Nothing is sent to any server other than those sites.
+- **Extension** (`extension/`, Manifest V3). Finds the `<video>` in every tab, reports what is playing and runs commands (seek, skip, captions…). It reads the YouTube and Crunchyroll library with the session you already have in the browser. The `cookies` permission is only used to sign those YouTube requests, on your own PC. Nothing is sent to any server other than those sites.
 - **Phone app** (`movil/`, Capacitor + React + Vite). The UI is a web app with a native plugin for LAN discovery, volume keys, voice input, sharing and Wake-on-LAN. It also has a foreground service with a `MediaSession`, a remote volume provider and a `MediaRoute2ProviderService`. Android 13+ requires that last one before it gives the volume keys to a remote session.
 
 ### Privacy and security

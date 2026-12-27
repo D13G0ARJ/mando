@@ -56,6 +56,8 @@ const STREAMING = {
 };
 const SITIOS_EXPLORAR = ['youtube', 'ytmusic', 'crunchyroll', 'netflix', 'disney'];
 
+const MAX_VACIAS = 6; // páginas seguidas sin nada nuevo antes de dar la lista por terminada
+
 const ERRORES = {
   noext: 'Falta la extensión de Mando en el navegador del PC.',
   login: 'Inicia sesión en ese sitio en Brave y vuelve a intentarlo.',
@@ -215,6 +217,11 @@ export function Carrusel({ kind, arg, titulo, forma = 'ancho', alTocar, verTodo 
                 {forma !== 'poster' && v.channel && <small>{v.title}</small>}
               </button>
             ))}
+          {verTodo && datos && (datos.next || datos.items.length > 20) && (
+            <button className="c-item c-todo" onClick={() => { toque(); verTodo(nombre); }}>
+              <div className="c-img"><ChevronRight size={26} /><span>Ver más</span></div>
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -267,6 +274,8 @@ function Buscador({ abrirAhora, setHoja, inicio, base = 'https://www.youtube.com
   const [q, setQ] = useState('');
   const [sug, setSug] = useState([]);
   const [res, setRes] = useState(null);
+  const [next, setNext] = useState(null);
+  const busqueda = useRef({ n: 0, q: '', vacias: 0 });
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [recientes, setRecientes] = useState(leerRecientes);
@@ -289,14 +298,29 @@ function Buscador({ abrirAhora, setHoja, inicio, base = 'https://www.youtube.com
     setQ(texto); setSug([]); setFoco(false); input.current?.blur();
     const r = [texto, ...recientes.filter((x) => x.toLowerCase() !== texto.toLowerCase())].slice(0, 8);
     setRecientes(r); localStorage.setItem(RECIENTES, JSON.stringify(r));
-    setCargando(true); setError('');
+    const n = busqueda.current.n + 1;
+    busqueda.current = { n, q: texto, vacias: 0 };
+    setCargando(true); setError(''); setNext(null);
     try {
       const m = await request('yt.search', { q: texto }, 'yt.results', 15000);
-      setRes(m.items || []);
+      if (n !== busqueda.current.n) return;
+      setRes(juntar([], m.items || [], claveDe('')));
+      setNext(m.next || null);
       if (m.error) setError('YouTube no respondió. Intenta de nuevo.');
     } catch {
-      setError(status === 'online' ? 'La búsqueda tardó demasiado.' : ERRORES.offline);
-    } finally { setCargando(false); }
+      if (n === busqueda.current.n) setError(status === 'online' ? 'La búsqueda tardó demasiado.' : ERRORES.offline);
+    } finally { if (n === busqueda.current.n) setCargando(false); }
+  }
+
+  async function cargarMas(cursor) {
+    const b = busqueda.current;
+    const m = await request('yt.search', { q: b.q, cursor }, 'yt.results', 15000);
+    if (b !== busqueda.current) return;
+    if (m.error) throw new Error('yt');
+    const lista = juntar(res || [], m.items || [], claveDe(''));
+    b.vacias = lista === res ? b.vacias + 1 : 0;
+    setRes(lista);
+    setNext(b.vacias < MAX_VACIAS ? m.next || null : null);
   }
 
   async function voz() {
@@ -341,9 +365,51 @@ function Buscador({ abrirAhora, setHoja, inicio, base = 'https://www.youtube.com
               onClick={() => abrirAhora({ url: base + v.id })}
               onMas={() => { toque(); setHoja({ ...v, url: base + v.id }); }} />
           ))}
+          {!cargando && res?.length > 0 && <MasAlBajar key={busqueda.current.n} next={next} cargar={cargarMas} />}
         </div>
       )}
     </>
+  );
+}
+
+// ---------- Cargar más al llegar abajo ----------
+const claveDe = (kind) => (v) => (kind === 'cr.continue' && v.seriesId) || (v.kind || '') + v.id;
+
+// Junta una página nueva con lo que ya se ve, sin repetidos.
+function juntar(antes, nuevos, clave) {
+  const vistos = new Set(antes.map(clave));
+  const mas = nuevos.filter((v) => { const k = clave(v); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  return mas.length ? [...antes, ...mas] : antes;
+}
+
+// Va al final de la lista: poco antes de que se vea, pide la página siguiente.
+// cargar(next) la trae y la añade; al cambiar `next` se vuelve a vigilar el final.
+function MasAlBajar({ next, cargar }) {
+  const [error, setError] = useState(false);
+  const [vuelta, setVuelta] = useState(0); // sube al terminar cada carga: vuelve a mirar si el final sigue a la vista
+  const fin = useRef(null);
+  const pedir = useRef(null);
+  const ocupado = useRef(false);
+  pedir.current = async () => {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setError(false);
+    try { await cargar(next); } catch { setError(true); } finally { ocupado.current = false; setVuelta((x) => x + 1); }
+  };
+  useEffect(() => {
+    if (!next || error || !fin.current) return;
+    const ob = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) pedir.current(); },
+      { root: fin.current.closest('.contenido'), rootMargin: '0px 0px 900px 0px' });
+    ob.observe(fin.current);
+    return () => ob.disconnect();
+  }, [next, error, vuelta]);
+  if (!next) return null;
+  return (
+    <div ref={fin} className="mas-abajo" role="status">
+      {error
+        ? <><span>No se pudo cargar más.</span><button className="boton sutil" onClick={() => { toque(); pedir.current(); }}><RefreshCw size={15} />Reintentar</button></>
+        : <><RefreshCw size={15} className="gira" /><span>Cargando más…</span></>}
+    </div>
   );
 }
 
@@ -357,9 +423,11 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
   const [error, setError] = useState('');
   const [recarga, setRecarga] = useState(0);
   const pila = useRef([]);
+  const pagina = useRef({ vacias: 0 }); // objeto nuevo en cada lista: lo que llegue tarde de otra se descarta
 
   useEffect(() => {
     let vivo = true;
+    pagina.current = { vacias: 0 };
     setDatos(null); setError('');
     request('lib', { kind: vista.kind, arg: vista.arg }, 'lib.result', 45000)
       .then((m) => {
@@ -370,6 +438,16 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
       .catch((e) => { if (vivo) setError(ERRORES[e.message] || ERRORES.timeout); });
     return () => { vivo = false; };
   }, [vista.kind, JSON.stringify(vista.arg), recarga]);
+
+  async function cargarMas(cursor) {
+    const p = pagina.current;
+    const m = await request('lib', { kind: vista.kind, arg: vista.arg, cursor }, 'lib.result', 45000);
+    if (p !== pagina.current) return;
+    if (m.error) throw new Error(m.error);
+    const lista = juntar(datos.items || [], m.items || [], claveDe(vista.kind));
+    p.vacias = lista === datos.items ? p.vacias + 1 : 0;
+    setDatos({ ...datos, items: lista, next: p.vacias < MAX_VACIAS ? m.next || null : null });
+  }
 
   const entrar = (nueva) => { pila.current.push(vista); setVista(nueva); };
   const volver = () => setVista(pila.current.pop() || null);
@@ -428,6 +506,7 @@ function Lista({ vista, setVista, abrirAhora, setHoja }) {
               setHoja(vista.kind === 'cr.episodes' ? { ...v, siguientes: videos.slice(i + 1) } : v);
             } : undefined} />
         ))}
+        {!error && items.length > 0 && <MasAlBajar next={datos.next} cargar={cargarMas} />}
       </div>
     </>
   );
